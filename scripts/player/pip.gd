@@ -1,0 +1,303 @@
+extends CharacterBody2D
+
+signal slam_landed(landing_rectangle: Rect2)
+
+const AnimationStrips := preload("res://scripts/animation_library.gd")
+const DUST := preload("res://assets/pixel_adventure_1/Other/Dust Particle.png")
+const SIZE_NAMES := ["Small", "Normal", "Big"]
+const BOXES := [Vector2(14, 22), Vector2(28, 44), Vector2(42, 66)]
+const SPEEDS := [120.0, 150.0, 90.0]
+const HEIGHTS := [48.0, 64.0, 32.0]
+# Approximate flat-ground travel at full speed, before accounting for edge overlap.
+const JUMP_TRAVEL := [77.0, 91.0, 32.0]
+const APEX_SPEED := 24.0
+const APEX_GRAVITY := 0.5
+const FALL_GRAVITY := 1.4
+const WALL_KICK_SPEED := 240.0
+const WALL_KICK_DISTANCE := 48.0
+
+var size_index: int = 0
+var largest_size: int = 0
+var hearts: int = 3
+var left_bound: float
+var right_bound: float
+var pit_depth: float = 640.0
+var last_jump := Vector2.ZERO
+
+var _checkpoint: Vector2
+var _checkpoint_size: int
+var _invulnerable: float
+var _switch_cooldown: float
+var _feedback_time: float
+var _no_room_count: int
+var _coyote: float
+var _buffer: float
+var _can_double: bool
+var _jump_cut_speed: float
+var _slamming: bool
+var _kick_remaining: float
+var _kick_direction: float
+var _last_wall: float
+var _jump_start: Vector2
+var _jump_peak: float
+var _tracking_jump: bool
+var _size_tween: Tween
+
+@onready var _collision: CollisionShape2D = $CollisionShape2D
+@onready var _sprite: AnimatedSprite2D = $Sprite
+@onready var _feedback: Label = $Feedback
+
+
+func _ready() -> void:
+	var frames := SpriteFrames.new()
+	for clip: String in ["Idle", "Run", "Jump", "Fall", "Double Jump", "Wall Jump", "Hit"]:
+		AnimationStrips.add_strip(frames, clip,
+			"Main Characters/Ninja Frog/%s (32x32).png" % clip, Vector2i(32, 32),
+			clip in ["Idle", "Run", "Jump", "Fall"])
+	_sprite.sprite_frames = frames
+	_sprite.play(&"Idle")
+
+
+func place(feet: Vector2, initial_size: int) -> void:
+	_apply_size(initial_size)
+	global_position = feet
+	save_checkpoint(feet)
+
+
+func save_checkpoint(feet: Vector2) -> void:
+	# A marker near a wall can be touched from a position that the saved size fits.
+	var center: Vector2 = feet - Vector2(0.0, BOXES[size_index].y / 2.0)
+	_checkpoint = feet if _has_room(BOXES[size_index], center) else global_position
+	_checkpoint_size = size_index
+
+
+func hurt() -> void:
+	if _invulnerable > 0.0:
+		return
+	hearts -= 1
+	_invulnerable = 1.2
+	_sprite.play(&"Hit")
+	if hearts == 0:
+		_respawn()
+
+
+func _respawn() -> void:
+	if hearts <= 0:
+		hearts = 3
+	if _size_tween:
+		_size_tween.kill()
+	_apply_size(_checkpoint_size)
+	global_position = _checkpoint
+	velocity = Vector2.ZERO
+	_slamming = false
+	_tracking_jump = false
+	_can_double = false
+	_coyote = 0.0
+	_buffer = 0.0
+	_kick_remaining = 0.0
+	_last_wall = 0.0
+	_jump_cut_speed = 0.0
+	_switch_cooldown = 0.0
+	_feedback_time = 0.0
+	_invulnerable = 1.2
+	_sprite.play(&"Hit")
+
+
+func _physics_process(delta: float) -> void:
+	if global_position.y - BOXES[size_index].y >= pit_depth:
+		hearts -= 1
+		_respawn()
+		return
+
+	_invulnerable = maxf(_invulnerable - delta, 0.0)
+	_switch_cooldown = maxf(_switch_cooldown - delta, 0.0)
+	_feedback_time = maxf(_feedback_time - delta, 0.0)
+	_feedback.visible = _feedback_time > 0.0
+	_sprite.visible = _invulnerable == 0.0 or int(_invulnerable * 20.0) % 2 == 0
+	_sprite.modulate = Color(1.0, 0.28, 0.28) if _feedback_time > 0.52 else Color.WHITE
+
+	var grounded := is_on_floor()
+	var direction := Input.get_axis(&"move_left", &"move_right")
+	if grounded:
+		_coyote = 0.1
+		_can_double = true
+		_last_wall = 0.0
+	else:
+		_coyote = maxf(_coyote - delta, 0.0)
+	_buffer = 0.12 if Input.is_action_just_pressed(&"jump") else maxf(_buffer - delta, 0.0)
+
+	if Input.is_action_just_pressed(&"grow"):
+		_switch_size(size_index + 1, grounded)
+	elif Input.is_action_just_pressed(&"shrink"):
+		_switch_size(size_index - 1, grounded)
+	if size_index == 2 and not grounded and Input.is_action_just_pressed(&"move_down"):
+		_slamming = true
+
+	var speed: float = SPEEDS[size_index]
+	var gravity := _jump_gravity()
+	velocity.x = direction * speed
+	if _slamming:
+		velocity = Vector2(velocity.x * 0.3, 600.0)
+	else:
+		var wall := get_wall_normal().x if is_on_wall() else 0.0
+		_update_jump(grounded, wall, gravity)
+		if _kick_remaining > 0.0:
+			velocity.x = _kick_direction * WALL_KICK_SPEED
+			_kick_remaining -= absf(velocity.x) * delta
+		var acceleration := gravity
+		if absf(velocity.y) <= APEX_SPEED and not grounded:
+			acceleration *= APEX_GRAVITY
+		if velocity.y >= 0.0:
+			acceleration *= FALL_GRAVITY
+		velocity.y += acceleration * delta
+		if size_index == 1 and not grounded and direction * wall < 0.0:
+			velocity.y = minf(velocity.y, 72.0)
+
+	move_and_slide()
+	if is_on_wall() or is_on_floor():
+		_kick_remaining = 0.0
+	global_position.x = clampf(global_position.x, left_bound + BOXES[size_index].x / 2.0,
+		right_bound - BOXES[size_index].x / 2.0)
+	if is_on_floor() and _slamming:
+		_slamming = false
+		var box: Vector2 = BOXES[size_index]
+		slam_landed.emit(Rect2(global_position - Vector2(box.x / 2.0, box.y), box))
+	_measure_jump()
+	_update_animation()
+
+
+func _jump_gravity() -> float:
+	var height: float = HEIGHTS[size_index]
+	var duration: float = JUMP_TRAVEL[size_index] / SPEEDS[size_index]
+	var asymmetry := 1.0 + 1.0 / sqrt(FALL_GRAVITY)
+	return 2.0 * height * pow(asymmetry / duration, 2.0)
+
+
+func _launch_speed(height: float, gravity: float) -> float:
+	var apex_correction := APEX_SPEED * APEX_SPEED * (1.0 / APEX_GRAVITY - 1.0)
+	# Half-tick compensation for the velocity-first integration.
+	return sqrt(2.0 * gravity * height - apex_correction) + gravity / Engine.physics_ticks_per_second / 2.0
+
+
+func _update_jump(grounded: bool, wall: float, gravity: float) -> void:
+	if _buffer > 0.0:
+		if _coyote > 0.0:
+			_coyote = 0.0
+			_start_jump(HEIGHTS[size_index], gravity)
+		elif size_index == 1 and not grounded and wall != 0.0 and wall != _last_wall:
+			_last_wall = wall
+			_kick_direction = wall
+			_kick_remaining = WALL_KICK_DISTANCE
+			_start_jump(HEIGHTS[size_index], gravity, &"Wall Jump")
+		elif size_index == 0 and not grounded and _can_double:
+			_can_double = false
+			_start_jump(40.0, gravity, &"Double Jump")
+
+	if not Input.is_action_pressed(&"jump") and _jump_cut_speed > 0.0:
+		var remaining_speed := maxf(0.0, velocity.y * velocity.y - _jump_cut_speed * _jump_cut_speed / 2.0)
+		if velocity.y < 0.0:
+			velocity.y = -sqrt(remaining_speed)
+		_jump_cut_speed = 0.0
+
+
+func _start_jump(height: float, gravity: float, clip: StringName = &"Jump") -> void:
+	_buffer = 0.0
+	velocity.y = -_launch_speed(height, gravity)
+	_jump_cut_speed = -velocity.y
+	if clip != &"Double Jump" or not _tracking_jump:
+		_jump_start = global_position
+		_jump_peak = global_position.y
+	_tracking_jump = true
+	_sprite.play(clip)
+
+
+func _measure_jump() -> void:
+	if not _tracking_jump:
+		return
+	_jump_peak = minf(_jump_peak, global_position.y)
+	if is_on_floor() and velocity.y >= 0.0:
+		last_jump = Vector2(_jump_start.y - _jump_peak, absf(global_position.x - _jump_start.x)) / 16.0
+		_tracking_jump = false
+
+
+func _update_animation() -> void:
+	if absf(velocity.x) > 0.1:
+		_sprite.flip_h = velocity.x < 0.0
+	if _sprite.is_playing() and _sprite.animation == &"Hit":
+		return
+	if is_on_floor():
+		_sprite.play(&"Run" if absf(velocity.x) > 0.1 else &"Idle")
+	elif not _sprite.is_playing() or _sprite.animation not in [&"Double Jump", &"Wall Jump"]:
+		_sprite.play(&"Jump" if velocity.y < 0.0 else &"Fall")
+
+
+func _switch_size(next_size: int, grounded: bool) -> void:
+	if _switch_cooldown > 0.0 or next_size < 0 or next_size > largest_size:
+		return
+
+	var old_box: Vector2 = BOXES[size_index]
+	var new_box: Vector2 = BOXES[next_size]
+	var new_feet := global_position
+	if not grounded:
+		new_feet.y += (new_box.y - old_box.y) / 2.0
+	if next_size > size_index and not _has_room(new_box, new_feet - Vector2(0, new_box.y / 2.0)):
+		_no_room_count += 1
+		_feedback.text = "NO ROOM" if _no_room_count <= 3 else ""
+		_feedback_time = 0.65
+		return
+
+	var old_scale := _sprite.scale
+	var sprite_y := global_position.y - new_feet.y
+	global_position = new_feet
+	_apply_size(next_size)
+	_switch_cooldown = 0.2
+	if not grounded and next_size == 0:
+		_can_double = true
+	_slamming = not grounded and next_size == 2
+	_kick_remaining = 0.0
+
+	var target := Vector2.ONE * (next_size + 1)
+	_sprite.scale = old_scale
+	_sprite.position.y = sprite_y
+	_size_tween = create_tween()
+	_size_tween.tween_property(_sprite, "scale", target * Vector2(1.13, 0.87), 0.07)
+	_size_tween.parallel().tween_property(_sprite, "position:y", 0.0, 0.07)
+	_size_tween.tween_property(_sprite, "scale", target, 0.08).set_trans(Tween.TRANS_SINE)
+	_spawn_dust()
+
+
+func _apply_size(new_size: int) -> void:
+	size_index = new_size
+	var box: Vector2 = BOXES[new_size]
+	var rectangle := _collision.shape as RectangleShape2D
+	rectangle.size = box
+	_collision.position.y = -box.y / 2.0
+	_sprite.scale = Vector2.ONE * (new_size + 1)
+	# The source sheet reaches the last pixel row. Anchor the bottom throughout scaling.
+	_sprite.position.y = 0.0
+	_sprite.centered = false
+	_sprite.offset = Vector2(-16.0, -32.0)
+	_feedback.position.y = -32.0 * (new_size + 1) - 17.0
+
+
+func _has_room(box: Vector2, center: Vector2) -> bool:
+	if center.x - box.x / 2.0 < left_bound or center.x + box.x / 2.0 > right_bound:
+		return false
+	var shape := RectangleShape2D.new()
+	# Keep a small contact tolerance so the floor Pip stands on is not an overlap.
+	shape.size = box - Vector2(0.25, 0.25)
+	var query := PhysicsShapeQueryParameters2D.new()
+	query.shape = shape
+	query.transform = Transform2D(0.0, center)
+	query.collision_mask = collision_mask
+	return get_world_2d().direct_space_state.intersect_shape(query, 1).is_empty()
+
+
+func _spawn_dust() -> void:
+	var dust := Sprite2D.new()
+	dust.texture = DUST
+	add_sibling(dust)
+	dust.global_position = global_position - Vector2(0, 3)
+	var fade := dust.create_tween()
+	fade.tween_property(dust, "modulate:a", 0.0, 0.15)
+	fade.tween_callback(dust.queue_free)

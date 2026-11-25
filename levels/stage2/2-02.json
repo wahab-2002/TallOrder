@@ -1,0 +1,17 @@
+{
+  "id": "2-02",
+  "name": "CLIMB",
+  "role": "Teach",
+  "width": 10,
+  "height": 40,
+  "floor_row": 35,
+  "notes": "3-wide shaft, 16 tall. Enter under the left wall (3 tall).",
+  "prompts": [
+    {
+      "x": 1,
+      "row": 34,
+      "text": "NORMAL: JUMP OFF WALLS",
+      "rule": "show while Pip is within 3 tiles of this column; first time only"
+    }
+  ]
+}

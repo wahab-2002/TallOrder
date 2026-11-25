@@ -1,0 +1,28 @@
+{
+  "id": "3-01",
+  "name": "HEAVYWEIGHT",
+  "role": "Teach",
+  "width": 28,
+  "height": 40,
+  "floor_row": 35,
+  "notes": "A 3x6 Block door in a tall wall; then a 3-tall step Big can't jump (2).",
+  "prompts": [
+    {
+      "x": 5,
+      "row": 34,
+      "text": "X AGAIN: GROW BIG. BIG SMASHES BLOCKS",
+      "rule": "show while Pip is within 3 tiles of this column; first time only"
+    },
+    {
+      "x": 15,
+      "row": 34,
+      "text": "TOO HEAVY TO JUMP? SHRINK",
+      "rule": "show while Pip is within 3 tiles of this column; first time only"
+    }
+  ],
+  "start": {
+    "x": 2,
+    "row": 34,
+    "size": "normal"
+  }
+}

@@ -1,0 +1,63 @@
+{
+  "id": "4-08",
+  "name": "MEGA RUN",
+  "role": "Payoff",
+  "width": 40,
+  "height": 40,
+  "floor_row": 35,
+  "notes": "The third Melon gives MEGA (4x, 12 s). Smash the 8-tall corridor for double points.",
+  "popups": [
+    {
+      "x": 1,
+      "row": 33,
+      "text": "MEGA!",
+      "event": "Melon collected"
+    }
+  ],
+  "boxes": [
+    {
+      "x": 10,
+      "row": 34,
+      "box": 3,
+      "drop": "orange"
+    },
+    {
+      "x": 18,
+      "row": 34,
+      "box": 2,
+      "drop": "cherries"
+    },
+    {
+      "x": 27,
+      "row": 34,
+      "box": 1,
+      "drop": "strawberry"
+    }
+  ],
+  "enemies": [
+    {
+      "x": 9,
+      "row": 34,
+      "type": "mushroom",
+      "facing": "left"
+    },
+    {
+      "x": 12,
+      "row": 34,
+      "type": "mushroom",
+      "facing": "left"
+    },
+    {
+      "x": 17,
+      "row": 34,
+      "type": "turtle",
+      "facing": "left"
+    },
+    {
+      "x": 30,
+      "row": 34,
+      "type": "rock1",
+      "facing": "left"
+    }
+  ]
+}

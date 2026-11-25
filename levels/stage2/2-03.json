@@ -1,0 +1,51 @@
+{
+  "id": "2-03",
+  "name": "PAYBACK",
+  "role": "Teach",
+  "width": 28,
+  "height": 40,
+  "floor_row": 35,
+  "notes": "Normal stomps Turtles while spikes are in. Box 2 (bottom 4 up) holds a Kiwi.",
+  "prompts": [
+    {
+      "x": 2,
+      "row": 34,
+      "text": "CHAIN STOMPS FOR MORE POINTS",
+      "rule": "show while Pip is within 3 tiles of this column; first time only"
+    }
+  ],
+  "boxes": [
+    {
+      "x": 26,
+      "row": 30,
+      "box": 2,
+      "drop": "kiwi"
+    }
+  ],
+  "enemies": [
+    {
+      "x": 8,
+      "row": 34,
+      "type": "turtle",
+      "facing": "left"
+    },
+    {
+      "x": 18,
+      "row": 34,
+      "type": "turtle",
+      "facing": "left"
+    },
+    {
+      "x": 13,
+      "row": 34,
+      "type": "mushroom",
+      "facing": "left"
+    },
+    {
+      "x": 23,
+      "row": 34,
+      "type": "mushroom",
+      "facing": "left"
+    }
+  ]
+}

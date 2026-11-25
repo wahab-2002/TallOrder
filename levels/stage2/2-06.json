@@ -1,0 +1,31 @@
+{
+  "id": "2-06",
+  "name": "DUCK",
+  "role": "Teach",
+  "width": 30,
+  "height": 40,
+  "floor_row": 35,
+  "notes": "6-tall corridor, Plants face back toward the entrance; seeds fly 26-34 px up.",
+  "prompts": [
+    {
+      "x": 3,
+      "row": 34,
+      "text": "SHRINK TO DUCK THE SEEDS",
+      "rule": "show while Pip is within 3 tiles of this column; first time only"
+    }
+  ],
+  "enemies": [
+    {
+      "x": 14,
+      "row": 34,
+      "type": "plant",
+      "facing": "left"
+    },
+    {
+      "x": 24,
+      "row": 34,
+      "type": "plant",
+      "facing": "left"
+    }
+  ]
+}

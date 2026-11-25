@@ -1,0 +1,43 @@
+{
+  "id": "3-06",
+  "name": "BRIDGE OUT",
+  "role": "Twist",
+  "width": 30,
+  "height": 40,
+  "floor_row": 35,
+  "notes": "6 falling platforms over a 17-wide pit; Big drops through, so cross Small. At the end, 6 tiles of headroom to grow Big and smash the Blocks.",
+  "boxes": [
+    {
+      "x": 28,
+      "row": 34,
+      "box": 2,
+      "drop": "bananas"
+    }
+  ],
+  "falling_platforms": [
+    {
+      "x": 5,
+      "row": 35
+    },
+    {
+      "x": 8,
+      "row": 35
+    },
+    {
+      "x": 11,
+      "row": 35
+    },
+    {
+      "x": 14,
+      "row": 35
+    },
+    {
+      "x": 17,
+      "row": 35
+    },
+    {
+      "x": 20,
+      "row": 35
+    }
+  ]
+}

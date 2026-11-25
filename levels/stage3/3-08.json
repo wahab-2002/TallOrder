@@ -1,0 +1,65 @@
+{
+  "id": "3-08",
+  "name": "CRUSHER WAVE",
+  "role": "Twist",
+  "width": 28,
+  "height": 40,
+  "floor_row": 35,
+  "notes": "8-tall corridor. Spike Heads rest 4.75 up and drop in a wave moving 110 px/s once Pip passes x7.",
+  "spike_heads": [
+    {
+      "x": 10,
+      "row": 30,
+      "bottom_px_above_floor": 76,
+      "mode": "wave",
+      "wave_trigger_x": 7,
+      "wave_speed_px_s": 110,
+      "wait_s": 0.8,
+      "rise_px_s": 60
+    },
+    {
+      "x": 14,
+      "row": 30,
+      "bottom_px_above_floor": 76,
+      "mode": "wave",
+      "wave_trigger_x": 7,
+      "wave_speed_px_s": 110,
+      "wait_s": 0.8,
+      "rise_px_s": 60
+    },
+    {
+      "x": 18,
+      "row": 30,
+      "bottom_px_above_floor": 76,
+      "mode": "wave",
+      "wave_trigger_x": 7,
+      "wave_speed_px_s": 110,
+      "wait_s": 0.8,
+      "rise_px_s": 60
+    },
+    {
+      "x": 22,
+      "row": 30,
+      "bottom_px_above_floor": 76,
+      "mode": "wave",
+      "wave_trigger_x": 7,
+      "wave_speed_px_s": 110,
+      "wait_s": 0.8,
+      "rise_px_s": 60
+    }
+  ],
+  "boxes": [
+    {
+      "x": 5,
+      "row": 34,
+      "box": 1,
+      "drop": "kiwi"
+    }
+  ],
+  "checkpoints": [
+    {
+      "x": 2,
+      "row": 34
+    }
+  ]
+}

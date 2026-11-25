@@ -1,0 +1,22 @@
+{
+  "id": "1-01",
+  "name": "WAKE UP",
+  "role": "Teach",
+  "width": 24,
+  "height": 40,
+  "floor_row": 35,
+  "notes": "Run and jump over two steps.",
+  "prompts": [
+    {
+      "x": 5,
+      "row": 34,
+      "text": "ARROWS: MOVE   Z: JUMP",
+      "rule": "show while Pip is within 3 tiles of this column; first time only"
+    }
+  ],
+  "start": {
+    "x": 2,
+    "row": 34,
+    "size": "small"
+  }
+}

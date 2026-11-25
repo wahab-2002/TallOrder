@@ -1,0 +1,24 @@
+{
+  "id": "1-05",
+  "name": "FAN LIFT",
+  "role": "Teach",
+  "width": 14,
+  "height": 40,
+  "floor_row": 35,
+  "notes": "Walk under the wall (2 tall), ride the 12-tile updraft, step onto the cliff.",
+  "prompts": [
+    {
+      "x": 1,
+      "row": 34,
+      "text": "SMALL IS LIGHT: FANS LIFT YOU",
+      "rule": "show while Pip is within 3 tiles of this column; first time only"
+    }
+  ],
+  "fans": [
+    {
+      "x": 6,
+      "row": 34,
+      "updraft_tiles": 12
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "id": "4-02",
+  "name": "GAUNTLET",
+  "role": "Twist",
+  "width": 34,
+  "height": 40,
+  "floor_row": 35,
+  "notes": "Low walls 3 tall; Plants at each end face in; a Rino patrols; a Turtle on a platform.",
+  "boxes": [
+    {
+      "x": 2,
+      "row": 34,
+      "box": 2,
+      "drop": "bananas"
+    }
+  ],
+  "enemies": [
+    {
+      "x": 7,
+      "row": 34,
+      "type": "plant",
+      "facing": "right"
+    },
+    {
+      "x": 28,
+      "row": 34,
+      "type": "plant",
+      "facing": "left"
+    },
+    {
+      "x": 18,
+      "row": 34,
+      "type": "rino",
+      "facing": "left"
+    },
+    {
+      "x": 17,
+      "row": 29,
+      "type": "turtle",
+      "facing": "left"
+    }
+  ],
+  "checkpoints": [
+    {
+      "x": 32,
+      "row": 34
+    }
+  ]
+}

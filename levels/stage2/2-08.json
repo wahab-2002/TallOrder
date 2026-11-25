@@ -1,0 +1,15 @@
+{
+  "id": "2-08",
+  "name": "CLIMB AND SQUEEZE",
+  "role": "Twist",
+  "width": 12,
+  "height": 40,
+  "floor_row": 35,
+  "notes": "3-wide shaft with a spiked ceiling; a 2-tall vent 14 up in the right wall.",
+  "checkpoints": [
+    {
+      "x": 10,
+      "row": 20
+    }
+  ]
+}

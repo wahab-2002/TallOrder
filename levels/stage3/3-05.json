@@ -1,0 +1,43 @@
+{
+  "id": "3-05",
+  "name": "WEIGHT LIFT",
+  "role": "Teach",
+  "width": 16,
+  "height": 40,
+  "floor_row": 35,
+  "notes": "Shaft A: the elevator rises under Small or Normal up to the column top (12). Shaft B: the elevator sinks under Big down to the tunnel (8 tall).",
+  "prompts": [
+    {
+      "x": 0,
+      "row": 34,
+      "text": "LIGHTER? IT RISES. RIDE IT UP",
+      "rule": "show while Pip is within 3 tiles of this column; first time only"
+    },
+    {
+      "x": 7,
+      "row": 22,
+      "text": "BIG IS HEAVY: RIDE IT DOWN",
+      "rule": "show while Pip is within 3 tiles of this column; first time only"
+    }
+  ],
+  "elevators": [
+    {
+      "x": 3,
+      "row": 34,
+      "bottom_px_above_floor": 0,
+      "min_bottom_px": 0,
+      "max_bottom_px": 150,
+      "size_px": 42,
+      "speed_px_s": 60
+    },
+    {
+      "x": 9,
+      "row": 25,
+      "bottom_px_above_floor": 150,
+      "min_bottom_px": 0,
+      "max_bottom_px": 150,
+      "size_px": 42,
+      "speed_px_s": 60
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+{
+  "id": "3-02",
+  "name": "BIG STOMP",
+  "role": "Teach",
+  "width": 30,
+  "height": 40,
+  "floor_row": 35,
+  "notes": "6-tall corridor; Big flattens Mushrooms and Turtles by walking into them.",
+  "boxes": [
+    {
+      "x": 26,
+      "row": 34,
+      "box": 3,
+      "drop": "orange"
+    }
+  ],
+  "enemies": [
+    {
+      "x": 7,
+      "row": 34,
+      "type": "mushroom",
+      "facing": "left"
+    },
+    {
+      "x": 9,
+      "row": 34,
+      "type": "mushroom",
+      "facing": "left"
+    },
+    {
+      "x": 18,
+      "row": 34,
+      "type": "mushroom",
+      "facing": "left"
+    },
+    {
+      "x": 20,
+      "row": 34,
+      "type": "mushroom",
+      "facing": "left"
+    },
+    {
+      "x": 14,
+      "row": 34,
+      "type": "turtle",
+      "facing": "left"
+    },
+    {
+      "x": 24,
+      "row": 34,
+      "type": "turtle",
+      "facing": "left"
+    }
+  ]
+}

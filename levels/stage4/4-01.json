@@ -1,0 +1,21 @@
+{
+  "id": "4-01",
+  "name": "TOWER",
+  "role": "Twist",
+  "width": 14,
+  "height": 40,
+  "floor_row": 35,
+  "notes": "Wall jump up shaft A (Normal), shrink into the 2-tall tube entrance, ride the fan (8), grow Big on the Block floor and slam through it (2 thick).",
+  "fans": [
+    {
+      "x": 8,
+      "row": 24,
+      "updraft_tiles": 8
+    }
+  ],
+  "start": {
+    "x": 0,
+    "row": 34,
+    "size": "normal"
+  }
+}

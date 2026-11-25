@@ -1,0 +1,65 @@
+{
+  "id": "4-05",
+  "name": "SAW GARDEN",
+  "role": "Twist",
+  "width": 34,
+  "height": 40,
+  "floor_row": 35,
+  "notes": "4-tall passage with saws on the ceiling rail (centers 48 px up; only Small fits under), falling platforms over spikes, then Arrows across an 8-wide pit.",
+  "saws": [
+    {
+      "x": 4,
+      "row": 32,
+      "path_cells": [
+        {
+          "x": 2,
+          "row": 32
+        },
+        {
+          "x": 11,
+          "row": 32
+        }
+      ],
+      "speed_px_s": 60,
+      "motion": "ping-pong",
+      "center_height_px_above_floor": 48
+    },
+    {
+      "x": 9,
+      "row": 32,
+      "path_cells": [
+        {
+          "x": 11,
+          "row": 32
+        },
+        {
+          "x": 2,
+          "row": 32
+        }
+      ],
+      "speed_px_s": 60,
+      "motion": "ping-pong",
+      "center_height_px_above_floor": 48
+    }
+  ],
+  "checkpoints": [
+    {
+      "x": 31,
+      "row": 34
+    }
+  ],
+  "falling_platforms": [
+    {
+      "x": 13,
+      "row": 33
+    },
+    {
+      "x": 16,
+      "row": 33
+    },
+    {
+      "x": 19,
+      "row": 33
+    }
+  ]
+}

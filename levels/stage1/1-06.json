@@ -1,0 +1,52 @@
+{
+  "id": "1-06",
+  "name": "CRITTERS",
+  "role": "Teach",
+  "width": 30,
+  "height": 40,
+  "floor_row": 35,
+  "notes": "Stomp 3 Mushrooms; bounce off the sleeping Turtle (5 tiles) and double jump the 6-tall wall.",
+  "prompts": [
+    {
+      "x": 2,
+      "row": 34,
+      "text": "JUMP ON ENEMIES TO STOMP THEM",
+      "rule": "show while Pip is within 3 tiles of this column; first time only"
+    }
+  ],
+  "popups": [
+    {
+      "x": 21,
+      "row": 34,
+      "text": "TOO SMALL! BOUNCE!",
+      "event": "Small stomps the Turtle"
+    }
+  ],
+  "enemies": [
+    {
+      "x": 6,
+      "row": 34,
+      "type": "mushroom",
+      "facing": "left"
+    },
+    {
+      "x": 10,
+      "row": 34,
+      "type": "mushroom",
+      "facing": "left"
+    },
+    {
+      "x": 14,
+      "row": 34,
+      "type": "mushroom",
+      "facing": "left"
+    },
+    {
+      "x": 21,
+      "row": 34,
+      "type": "turtle",
+      "facing": "left",
+      "asleep": true
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "id": "2-01",
+  "name": "SQUEEZE",
+  "role": "Teach",
+  "width": 30,
+  "height": 40,
+  "floor_row": 35,
+  "notes": "8-long vent, 2 tall. Growing fails inside. Box bottom 6 up: Normal's head reaches 6.75.",
+  "prompts": [
+    {
+      "x": 5,
+      "row": 34,
+      "text": "C: SHRINK",
+      "rule": "show while Pip is within 3 tiles of this column; first time only"
+    },
+    {
+      "x": 11,
+      "row": 34,
+      "text": "X: GROW (NEEDS ROOM)",
+      "rule": "show while Pip is within 3 tiles of this column; first time only"
+    },
+    {
+      "x": 18,
+      "row": 34,
+      "text": "GROW, THEN BUMP BOXES",
+      "rule": "show while Pip is within 3 tiles of this column; first time only"
+    }
+  ],
+  "boxes": [
+    {
+      "x": 22,
+      "row": 28,
+      "box": 1,
+      "drop": "apple x3"
+    }
+  ],
+  "start": {
+    "x": 2,
+    "row": 34,
+    "size": "normal"
+  }
+}

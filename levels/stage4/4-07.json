@@ -1,0 +1,42 @@
+{
+  "id": "4-07",
+  "name": "THREE DOORS",
+  "role": "Test",
+  "width": 20,
+  "height": 40,
+  "floor_row": 35,
+  "notes": "Room 1: Blocks (Big), then slam the trampoline up through the hole. Room 2 (floor 10): cross the falling platforms Small, slip under the wall (2 tall). Shaft (Normal): wall jump to the platform at 28. A Spike Head guards the top.",
+  "spike_heads": [
+    {
+      "x": 12,
+      "row": 3,
+      "bottom_px_above_floor": 496,
+      "mode": "drop",
+      "trigger": "Pip directly below",
+      "wait_s": 0.8,
+      "rise_px_s": 60
+    }
+  ],
+  "enemies": [
+    {
+      "x": 8,
+      "row": 34,
+      "type": "plant",
+      "facing": "left"
+    }
+  ],
+  "falling_platforms": [
+    {
+      "x": 4,
+      "row": 25
+    },
+    {
+      "x": 7,
+      "row": 25
+    },
+    {
+      "x": 10,
+      "row": 25
+    }
+  ]
+}

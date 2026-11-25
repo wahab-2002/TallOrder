@@ -1,0 +1,13 @@
+{
+  "id": "4-09",
+  "name": "GOAL",
+  "role": "Goal",
+  "width": 12,
+  "height": 40,
+  "floor_row": 35,
+  "notes": "Trophy, then the final scorecard.",
+  "goal": {
+    "x": 7,
+    "row": 34
+  }
+}

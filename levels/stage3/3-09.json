@@ -1,0 +1,27 @@
+{
+  "id": "3-09",
+  "name": "SLIP AND STICK",
+  "role": "Practice (Could)",
+  "width": 26,
+  "height": 40,
+  "floor_row": 35,
+  "notes": "Ice floor toward a 3-wide spike strip; mud under a saw. If ice and mud are cut, these are plain floor.",
+  "saws": [
+    {
+      "x": 21,
+      "row": 31,
+      "path_cells": [
+        {
+          "x": 21,
+          "row": 33
+        },
+        {
+          "x": 21,
+          "row": 29
+        }
+      ],
+      "speed_px_s": 60,
+      "motion": "ping-pong"
+    }
+  ]
+}

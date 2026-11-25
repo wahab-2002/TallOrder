@@ -1,0 +1,21 @@
+{
+  "id": "1-10",
+  "name": "GROWTH",
+  "role": "Goal",
+  "width": 16,
+  "height": 40,
+  "floor_row": 35,
+  "notes": "Melon on a pedestal, then the trophy.",
+  "popups": [
+    {
+      "x": 6,
+      "row": 33,
+      "text": "GROWTH! NORMAL SIZE UNLOCKED",
+      "event": "Melon collected"
+    }
+  ],
+  "goal": {
+    "x": 12,
+    "row": 34
+  }
+}

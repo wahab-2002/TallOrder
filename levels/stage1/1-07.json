@@ -1,0 +1,23 @@
+{
+  "id": "1-07",
+  "name": "ARROW CHAIN",
+  "role": "Teach",
+  "width": 22,
+  "height": 40,
+  "floor_row": 35,
+  "notes": "12-wide pit; Arrows 4 and 8 tiles out boost and refresh the double jump.",
+  "prompts": [
+    {
+      "x": 2,
+      "row": 34,
+      "text": "TOUCH ARROWS TO BOOST",
+      "rule": "show while Pip is within 3 tiles of this column; first time only"
+    }
+  ],
+  "checkpoints": [
+    {
+      "x": 19,
+      "row": 34
+    }
+  ]
+}

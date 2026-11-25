@@ -1,0 +1,17 @@
+{
+  "id": "2-09",
+  "name": "CHARGE",
+  "role": "Teach",
+  "width": 28,
+  "height": 40,
+  "floor_row": 35,
+  "notes": "3-tall walls 18 apart; the Rino charges, hits a wall and is stunned 2 s.",
+  "enemies": [
+    {
+      "x": 16,
+      "row": 34,
+      "type": "rino",
+      "facing": "left"
+    }
+  ]
+}

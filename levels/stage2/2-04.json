@@ -1,0 +1,33 @@
+{
+  "id": "2-04",
+  "name": "FORK",
+  "role": "Teach",
+  "width": 38,
+  "height": 40,
+  "floor_row": 35,
+  "notes": "Upper route: ledges at height 6 with three 7-wide gaps (Normal needs Kiwi; Small can double jump). Lower route: fire jets and a moving platform over an 8-wide pit.",
+  "movers": [
+    {
+      "x": 11,
+      "row": 35,
+      "path_cells": [
+        {
+          "x": 11,
+          "row": 35
+        },
+        {
+          "x": 17,
+          "row": 35
+        }
+      ],
+      "speed_px_s": 50,
+      "type": "brown one-way, 32x8"
+    }
+  ],
+  "checkpoints": [
+    {
+      "x": 35,
+      "row": 34
+    }
+  ]
+}

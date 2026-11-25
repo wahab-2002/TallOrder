@@ -1,0 +1,402 @@
+extends Node2D
+
+signal fruit_collected
+signal stage_cleared
+
+const AnimationStrips := preload("res://scripts/animation_library.gd")
+const Pip := preload("res://scripts/player/pip.gd")
+const PLAYER := preload("res://scenes/player/player.tscn")
+const TILE := 16
+const ROWS := 40
+const FLOOR_ROW := 35
+const FLOOR_Y := FLOOR_ROW * TILE
+const TERRAIN := preload("res://assets/pixel_adventure_1/Terrain/Terrain (16x16).png")
+const BLOCK := preload("res://assets/pixel_adventure_1/Traps/Blocks/Idle.png")
+const SPIKE := preload("res://assets/pixel_adventure_1/Traps/Spikes/Idle.png")
+const TERRAIN_ORIGIN := [Vector2i(6, 0), Vector2i(6, 4), Vector2i(12, 5), Vector2i(6, 8)]
+const FRUITS := {"a": "Apple", "b": "Bananas", "c": "Cherries", "k": "Kiwi",
+	"m": "Melon", "o": "Orange", "p": "Pineapple", "s": "Strawberry"}
+const PLACEHOLDER_SIZES := {
+	"1": Vector2(28, 24), "2": Vector2(28, 24), "3": Vector2(28, 24),
+	"F": Vector2(24, 8), "T": Vector2(28, 28), "A": Vector2(18, 18),
+	"X": Vector2(16, 32), "S": Vector2(38, 38), "O": Vector2(28, 28),
+	"E": Vector2(42, 42), "H": Vector2(54, 52),
+	"_": Vector2(32, 10), "L": Vector2(32, 8),
+	"M": Vector2(32, 32), "P": Vector2(44, 42), "R": Vector2(52, 34),
+	"U": Vector2(88, 52), "K": Vector2(114, 102),
+}
+const OBJECT_KEYS := {"S": "saws", "O": "balls", "E": "elevators", "H": "spike_heads",
+	"_": "falling_platforms", "L": "movers"}
+
+class Beat:
+	var rows: PackedStringArray
+	var settings: Dictionary
+	var offset: int
+
+class Prompt:
+	var x: float
+	var text: String
+	var spent: bool
+
+var pip: Pip
+var bounds: Rect2i
+var show_collision: bool
+var _terrain: TileMapLayer
+var _props: Node2D
+var _geometry: Array[Rect2]
+var _sensors: Array[Area2D]
+var _prompts: Array[Prompt]
+var _active_prompt: Prompt
+var _animations: Dictionary[String, SpriteFrames]
+var _spawn: Vector2
+var _start_size: int
+
+
+func load_stage(number: int) -> bool:
+	var folder := "res://levels/stage%d/" % number
+	var files := DirAccess.get_files_at(folder)
+	files.sort()
+	var beats: Array[Beat] = []
+	var grid: Array[String] = []
+	grid.resize(ROWS)
+	var width := 0
+	for file: String in files:
+		if not file.begins_with("%d-" % number) or not file.ends_with(".txt"):
+			continue
+		var beat := Beat.new()
+		beat.rows = FileAccess.get_file_as_string(folder + file).strip_edges().split("\n")
+		var sidecar: Variant = JSON.parse_string(
+			FileAccess.get_file_as_string(folder + file.get_basename() + ".json"))
+		if beat.rows.size() != ROWS or not sidecar is Dictionary:
+			push_error("Invalid beat %s" % file)
+			return false
+		beat.settings = sidecar
+		beat.offset = width
+		for row in ROWS:
+			var line := beat.rows[row].strip_edges()
+			if line.length() != int(beat.settings["width"]):
+				push_error("Invalid row %d in %s" % [row, file])
+				return false
+			beat.rows[row] = line
+			grid[row] += line
+		width += int(beat.settings["width"])
+		beats.append(beat)
+
+	if beats.is_empty():
+		push_error("No beats found for Stage %d" % number)
+		return false
+
+	bounds = Rect2i(0, 0, width * TILE, ROWS * TILE)
+	_terrain = TileMapLayer.new()
+	_terrain.tile_set = _tileset(number)
+	_terrain.z_index = -1
+	add_child(_terrain)
+	_props = Node2D.new()
+	add_child(_props)
+	for beat: Beat in beats:
+		_build_beat(beat, grid, number)
+	_terrain.update_internals()
+
+	pip = PLAYER.instantiate() as Pip
+	pip.largest_size = mini(2, number - 1)
+	pip.left_bound = bounds.position.x
+	pip.right_bound = bounds.end.x
+	pip.pit_depth = bounds.end.y
+	add_child(pip)
+	var half_width: float = Pip.BOXES[_start_size].x / 2.0
+	_spawn.x = clampf(_spawn.x, half_width, bounds.end.x - half_width)
+	pip.place(_spawn, _start_size)
+	return true
+
+
+func _build_beat(beat: Beat, grid: Array[String], stage: int) -> void:
+	for row in ROWS:
+		for col in beat.rows[row].length():
+			var cell := Vector2i(beat.offset + col, row)
+			var top := Vector2(cell * TILE)
+			var symbol := beat.rows[row][col]
+			if symbol in "#X~%":
+				_terrain.set_cell(cell, 0, _terrain_tile(grid, cell, stage))
+				_geometry.append(Rect2(top, Vector2(16, 16)))
+			match symbol:
+				"=", "B", "D":
+					_build_ledge_or_block(symbol, top)
+				"@", "C", "G":
+					_build_marker(symbol, top + Vector2(8, 16), beat.settings)
+				"^", "v":
+					var spike := _sprite(SPIKE, top + Vector2(8, 8))
+					spike.flip_v = symbol == "v"
+					_sensor(spike.position + Vector2(0, -3 if spike.flip_v else 3),
+						Vector2(14, 10)).body_entered.connect(_on_hazard)
+				_:
+					if FRUITS.has(symbol):
+						_build_fruit(symbol, top + Vector2(8, 8))
+					elif PLACEHOLDER_SIZES.has(symbol):
+						_build_placeholder(symbol, top, beat, col, row)
+	for record: Dictionary in beat.settings.get("prompts", []):
+		var prompt := Prompt.new()
+		prompt.x = (beat.offset + int(record["x"])) * TILE + 8
+		prompt.text = record["text"]
+		_prompts.append(prompt)
+
+
+func _tileset(stage: int) -> TileSet:
+	var tiles := TileSet.new()
+	tiles.tile_size = Vector2i(TILE, TILE)
+	tiles.add_physics_layer()
+	tiles.set_physics_layer_collision_layer(0, 1)
+	var atlas := TileSetAtlasSource.new()
+	atlas.texture = TERRAIN
+	atlas.texture_region_size = tiles.tile_size
+	tiles.add_source(atlas, 0)
+	var origin: Vector2i = TERRAIN_ORIGIN[stage - 1]
+	var span := 1 if stage == 3 else 3
+	for y in span:
+		for x in span:
+			var coordinate := origin + Vector2i(x, y)
+			atlas.create_tile(coordinate)
+			var tile := atlas.get_tile_data(coordinate, 0)
+			tile.add_collision_polygon(0)
+			tile.set_collision_polygon_points(0, 0,
+				PackedVector2Array([Vector2(-8, -8), Vector2(8, -8),
+					Vector2(8, 8), Vector2(-8, 8)]))
+	return tiles
+
+
+func _terrain_tile(grid: Array[String], cell: Vector2i, stage: int) -> Vector2i:
+	var origin: Vector2i = TERRAIN_ORIGIN[stage - 1]
+	if stage == 3:
+		return origin
+	var x := cell.x
+	var y := cell.y
+	var column := 1
+	var row := 1
+	if not _is_ground(grid, x - 1, y):
+		column = 0
+	elif not _is_ground(grid, x + 1, y):
+		column = 2
+	if not _is_ground(grid, x, y - 1):
+		row = 0
+	elif y < FLOOR_ROW and not _is_ground(grid, x, y + 1):
+		row = 2
+	return origin + Vector2i(column, row)
+
+
+func _is_ground(grid: Array[String], x: int, y: int) -> bool:
+	if y < 0 or y >= ROWS:
+		return false
+	return x < 0 or x >= grid[y].length() or grid[y][x] in "#X~%"
+
+
+func _build_ledge_or_block(symbol: String, top: Vector2) -> void:
+	var dimensions := Vector2(16, 16)
+	if symbol == "=":
+		dimensions.y = 5
+		var region := AtlasTexture.new()
+		region.atlas = TERRAIN
+		region.region = Rect2(272, 16, 16, dimensions.y)
+		_sprite(region, top + dimensions / 2.0)
+	else:
+		_sprite(BLOCK, top + dimensions / 2.0)
+	var body := StaticBody2D.new()
+	body.position = top + dimensions / 2.0
+	body.collision_mask = 0
+	_props.add_child(body)
+	var shape := _add_rectangle(body, dimensions)
+	shape.one_way_collision = symbol == "="
+	_geometry.append(Rect2(top, dimensions))
+
+
+func _build_marker(symbol: String, feet: Vector2, settings: Dictionary) -> void:
+	var markers := "Items/Checkpoints/"
+	var clips: Dictionary
+	match symbol:
+		"@":
+			_spawn = feet
+			var start: Dictionary = settings["start"]
+			_start_size = Pip.SIZE_NAMES.find(str(start["size"]).capitalize())
+			if _start_size < 0:
+				_start_size = 0
+			clips = {"idle": [markers + "Start/Start (Idle).png", true],
+				"moving": [markers + "Start/Start (Moving) (64x64).png", false]}
+		"C":
+			var flag := markers + "Checkpoint/Checkpoint "
+			clips = {"idle": [flag + "(No Flag).png", true],
+				"out": [flag + "(Flag Out) (64x64).png", false],
+				"flag": [flag + "(Flag Idle)(64x64).png", true]}
+		_:
+			var goal := markers + "End/End "
+			clips = {"idle": [goal + "(Idle).png", true],
+				"pressed": [goal + "(Pressed) (64x64).png", false]}
+	var marker := _animated(symbol, feet - Vector2(0, 32), Vector2i(64, 64), clips)
+	if symbol == "@":
+		marker.play(&"moving")
+		marker.animation_finished.connect(marker.play.bind(&"idle"), CONNECT_ONE_SHOT)
+	else:
+		var sensor := _sensor(feet - Vector2(0, 15), Vector2(26, 30))
+		sensor.body_entered.connect(_on_marker.bind(symbol, marker, sensor, feet))
+
+
+func _on_marker(body: Node2D, symbol: String, sprite: AnimatedSprite2D, sensor: Area2D,
+		feet: Vector2) -> void:
+	if body != pip or sensor.get_meta(&"used", false):
+		return
+	sensor.set_meta(&"used", true)
+	sensor.set_deferred("monitoring", false)
+	if symbol == "C":
+		pip.save_checkpoint(feet)
+		sprite.play(&"out")
+		sprite.animation_finished.connect(sprite.play.bind(&"flag"), CONNECT_ONE_SHOT)
+	else:
+		sprite.play(&"pressed")
+		sprite.animation_finished.connect(_on_trophy_finished, CONNECT_ONE_SHOT)
+
+
+func _on_trophy_finished() -> void:
+	print("STAGE CLEAR")
+	stage_cleared.emit()
+
+
+func _build_fruit(symbol: String, center: Vector2) -> void:
+	var directory := "Items/Fruits/"
+	var fruit := _animated(symbol, center, Vector2i(32, 32), {
+		"idle": [directory + str(FRUITS[symbol]) + ".png", true],
+		"collected": [directory + "Collected.png", false]})
+	var sensor := _sensor(center, Vector2(16, 16))
+	sensor.body_entered.connect(_on_fruit.bind(fruit, sensor))
+
+
+func _on_fruit(body: Node2D, fruit: AnimatedSprite2D, sensor: Area2D) -> void:
+	if body != pip or fruit.animation == &"collected":
+		return
+	sensor.queue_free()
+	fruit.play(&"collected")
+	fruit.animation_finished.connect(fruit.queue_free, CONNECT_ONE_SHOT)
+	fruit_collected.emit()
+
+
+func _on_hazard(body: Node2D) -> void:
+	if body == pip:
+		pip.hurt.call_deferred()
+
+
+func _build_placeholder(symbol: String, top: Vector2, beat: Beat, col: int, row: int) -> void:
+	var dimensions: Vector2 = PLACEHOLDER_SIZES[symbol]
+	var record := _object_record(beat, symbol, col, row)
+	var origin := top + Vector2(8 - dimensions.x / 2.0, 16 - dimensions.y)
+	match symbol:
+		"_", "L":
+			if record.is_empty():
+				return
+			origin = top
+		"A", "S", "O":
+			var center := top + Vector2(8, 8)
+			if record.has("center_height_px_above_floor"):
+				center.y = FLOOR_Y - float(record["center_height_px_above_floor"])
+			if symbol == "O":
+				center.y += float(record.get("chain_tiles", 0)) * TILE
+			origin = center - dimensions / 2.0
+		"E", "H":
+			origin.y = FLOOR_Y - float(record.get("bottom_px_above_floor",
+				FLOOR_Y - top.y - TILE)) - dimensions.y
+		"X":
+			origin = top - Vector2(0, 16)
+	var box := ColorRect.new()
+	box.position = origin
+	box.size = dimensions
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	match symbol:
+		"M": box.color = Color(0.43, 0.78, 0.35, 0.55)
+		"P", "R", "U": box.color = Color(0.96, 0.63, 0.20, 0.55)
+		"K": box.color = Color(0.9, 0.27, 0.27, 0.55)
+		_: box.color = Color(0.18, 0.24, 0.43, 0.62)
+	_props.add_child(box)
+	var label := Label.new()
+	label.text = symbol if symbol != "_" else "F"
+	label.add_theme_font_size_override("font_size", 8)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(label)
+	label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+
+func _object_record(beat: Beat, symbol: String, col: int, row: int) -> Dictionary:
+	if not OBJECT_KEYS.has(symbol):
+		return {}
+	for record: Dictionary in beat.settings.get(OBJECT_KEYS[symbol], []):
+		if int(record["x"]) == col and int(record["row"]) == row:
+			return record
+	return {}
+
+
+func _sprite(texture: Texture2D, center: Vector2) -> Sprite2D:
+	var sprite := Sprite2D.new()
+	sprite.texture = texture
+	sprite.position = center
+	_props.add_child(sprite)
+	return sprite
+
+
+func _animated(key: String, center: Vector2, frame_size: Vector2i, clips: Dictionary) -> AnimatedSprite2D:
+	if not _animations.has(key):
+		var frames := SpriteFrames.new()
+		for clip: String in clips:
+			var config: Array = clips[clip]
+			AnimationStrips.add_strip(frames, clip, config[0], frame_size, config[1])
+		_animations[key] = frames
+	var sprite := AnimatedSprite2D.new()
+	sprite.sprite_frames = _animations[key]
+	sprite.position = center
+	_props.add_child(sprite)
+	sprite.play(&"idle")
+	return sprite
+
+
+func _sensor(center: Vector2, dimensions: Vector2) -> Area2D:
+	var area := Area2D.new()
+	area.position = center
+	area.collision_layer = 0
+	area.collision_mask = 2
+	area.monitorable = false
+	_add_rectangle(area, dimensions)
+	_props.add_child(area)
+	_sensors.append(area)
+	return area
+
+
+func _add_rectangle(object: CollisionObject2D, dimensions: Vector2) -> CollisionShape2D:
+	var collider := CollisionShape2D.new()
+	var rectangle := RectangleShape2D.new()
+	rectangle.size = dimensions
+	collider.shape = rectangle
+	object.add_child(collider)
+	return collider
+
+
+func nearby_prompt() -> String:
+	if _active_prompt != null and absf(pip.position.x - _active_prompt.x) > 3 * TILE:
+		_active_prompt.spent = true
+		_active_prompt = null
+	if _active_prompt == null:
+		for prompt: Prompt in _prompts:
+			if not prompt.spent and absf(pip.position.x - prompt.x) <= 3 * TILE:
+				_active_prompt = prompt
+				break
+	return _active_prompt.text if _active_prompt != null else ""
+
+
+func _draw() -> void:
+	if not show_collision:
+		return
+	for rect: Rect2 in _geometry:
+		draw_rect(rect, Color(0.1, 0.8, 1.0, 0.65), false)
+	for area: Area2D in _sensors:
+		if not is_instance_valid(area) or not area.monitoring:
+			continue
+		var collider := area.get_child(0) as CollisionShape2D
+		var rectangle := collider.shape as RectangleShape2D
+		draw_rect(Rect2(area.position - rectangle.size / 2.0, rectangle.size),
+			Color(1.0, 0.5, 0.15, 0.85), false)
+	var box: Vector2 = Pip.BOXES[pip.size_index]
+	draw_rect(Rect2(pip.position - Vector2(box.x / 2.0, box.y), box), Color.YELLOW, false)

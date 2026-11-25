@@ -1,0 +1,31 @@
+{
+  "id": "4-03",
+  "name": "STOP ON A DIME",
+  "role": "Twist",
+  "width": 16,
+  "height": 40,
+  "floor_row": 35,
+  "notes": "Elevator rises while Small stands on it and stops when empty. Step into the 2-tall vent at height 9 (elevator bottom 102 px). Overshooting triggers the Spike Head.",
+  "elevators": [
+    {
+      "x": 5,
+      "row": 34,
+      "bottom_px_above_floor": 0,
+      "min_bottom_px": 0,
+      "max_bottom_px": 224,
+      "size_px": 42,
+      "speed_px_s": 60
+    }
+  ],
+  "spike_heads": [
+    {
+      "x": 5,
+      "row": 17,
+      "bottom_px_above_floor": 272,
+      "mode": "drop",
+      "trigger": "Pip directly below within 6 tiles",
+      "wait_s": 0.8,
+      "rise_px_s": 60
+    }
+  ]
+}

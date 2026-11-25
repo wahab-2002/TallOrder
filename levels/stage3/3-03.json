@@ -1,0 +1,31 @@
+{
+  "id": "3-03",
+  "name": "SLAM",
+  "role": "Teach",
+  "width": 20,
+  "height": 40,
+  "floor_row": 35,
+  "notes": "Steps up to a floor at height 7 with Blocks 2 thick; slam into the 5-tall room below. The top route dead-ends at the wall.",
+  "prompts": [
+    {
+      "x": 6,
+      "row": 27,
+      "text": "IN THE AIR, GROW TO BIG: SLAM",
+      "rule": "show while Pip is within 3 tiles of this column; first time only"
+    }
+  ],
+  "enemies": [
+    {
+      "x": 8,
+      "row": 34,
+      "type": "mushroom",
+      "facing": "left"
+    },
+    {
+      "x": 14,
+      "row": 34,
+      "type": "mushroom",
+      "facing": "left"
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "id": "3-07",
+  "name": "ROCK SLIDE",
+  "role": "Teach and twist",
+  "width": 30,
+  "height": 40,
+  "floor_row": 35,
+  "notes": "Open arena. Ledge tops at 7 with 2-tall nooks under them. Big drops on the Rock 1s from the ledges; Small chases Rock 3s into the nooks. The gate opens when all are gone.",
+  "enemies": [
+    {
+      "x": 10,
+      "row": 34,
+      "type": "rock1",
+      "facing": "left"
+    },
+    {
+      "x": 19,
+      "row": 34,
+      "type": "rock1",
+      "facing": "right"
+    }
+  ],
+  "gates": [
+    {
+      "x0": 28,
+      "x1": 29,
+      "row_top": 22,
+      "row_bottom": 34,
+      "opens": "when every enemy in this beat is defeated"
+    }
+  ]
+}

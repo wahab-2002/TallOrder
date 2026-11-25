@@ -1,0 +1,24 @@
+{
+  "id": "1-04",
+  "name": "SPIKES AND SWING",
+  "role": "Teach",
+  "width": 30,
+  "height": 40,
+  "floor_row": 35,
+  "notes": "Spike strips 3 and 4 wide; a ball swings over 6 tiles.",
+  "balls": [
+    {
+      "x": 23,
+      "row": 27,
+      "chain_tiles": 6,
+      "arc_deg": 120,
+      "period_s": 2.4
+    }
+  ],
+  "checkpoints": [
+    {
+      "x": 28,
+      "row": 34
+    }
+  ]
+}

@@ -1,0 +1,59 @@
+{
+  "id": "1-08",
+  "name": "SAW YARD",
+  "role": "Practice",
+  "width": 26,
+  "height": 40,
+  "floor_row": 35,
+  "notes": "Pass under the saws when they are up. Stand on the box to reach the ledge (1.5 + 5.5 = 7 > 6).",
+  "popups": [
+    {
+      "x": 19,
+      "row": 34,
+      "text": "TOO LIGHT TO BREAK BOXES",
+      "event": "Small hits the box"
+    }
+  ],
+  "saws": [
+    {
+      "x": 7,
+      "row": 31,
+      "path_cells": [
+        {
+          "x": 7,
+          "row": 33
+        },
+        {
+          "x": 7,
+          "row": 29
+        }
+      ],
+      "speed_px_s": 60,
+      "motion": "ping-pong"
+    },
+    {
+      "x": 12,
+      "row": 31,
+      "path_cells": [
+        {
+          "x": 12,
+          "row": 29
+        },
+        {
+          "x": 12,
+          "row": 33
+        }
+      ],
+      "speed_px_s": 60,
+      "motion": "ping-pong"
+    }
+  ],
+  "boxes": [
+    {
+      "x": 19,
+      "row": 34,
+      "box": 1,
+      "drop": "apple x3"
+    }
+  ]
+}

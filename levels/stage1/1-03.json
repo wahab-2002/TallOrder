@@ -1,0 +1,17 @@
+{
+  "id": "1-03",
+  "name": "DOUBLE JUMP",
+  "role": "Teach",
+  "width": 26,
+  "height": 40,
+  "floor_row": 35,
+  "notes": "5-tall plateau needs the double jump (5.5); then a 7-wide pit (max 8).",
+  "prompts": [
+    {
+      "x": 2,
+      "row": 34,
+      "text": "Z IN THE AIR: DOUBLE JUMP",
+      "rule": "show while Pip is within 3 tiles of this column; first time only"
+    }
+  ]
+}

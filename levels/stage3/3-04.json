@@ -1,0 +1,23 @@
+{
+  "id": "3-04",
+  "name": "MEGA BOUNCE",
+  "role": "Teach",
+  "width": 18,
+  "height": 40,
+  "floor_row": 35,
+  "notes": "Cliff 11 tall. Normal bounce 7 falls short; slam bounce 12 makes it.",
+  "prompts": [
+    {
+      "x": 3,
+      "row": 34,
+      "text": "SLAM A TRAMPOLINE FOR A MEGA BOUNCE",
+      "rule": "show while Pip is within 3 tiles of this column; first time only"
+    }
+  ],
+  "checkpoints": [
+    {
+      "x": 13,
+      "row": 23
+    }
+  ]
+}
