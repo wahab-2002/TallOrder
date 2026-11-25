@@ -1,0 +1,10 @@
+# Godot
+.godot/
+/android/
+
+# Local only, never committed
+_downloads/
+docs/
+AGENTS.md
+export/
+.DS_Store
