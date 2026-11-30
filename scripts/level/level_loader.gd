@@ -1,7 +1,15 @@
 extends Node2D
 
 signal fruit_collected
+signal stage_finishing
 signal stage_cleared
+signal points_earned(points: int)
+signal popup_requested(text: String)
+signal growth_collected
+
+const StageOneObject := preload("res://scripts/level/stage_one_object.gd")
+const STAGE_ONE_OBJECTS := ["F", "A", "S", "O", "1", "T", "M", "U"]
+const FRUIT_POINTS := {"a": 100, "c": 200, "s": 300, "o": 500, "p": 1000, "m": 5000}
 
 const AnimationStrips := preload("res://scripts/animation_library.gd")
 const Pip := preload("res://scripts/player/pip.gd")
@@ -41,6 +49,12 @@ class Prompt:
 var pip: Pip
 var bounds: Rect2i
 var show_collision: bool
+var fruit_total: int
+var beat_ends: Array[float]
+var beat_ids: Array[String]
+var _objects: Array[StageOneObject]
+var _stage_number: int
+var _growth_popup: String
 var _terrain: TileMapLayer
 var _props: Node2D
 var _geometry: Array[Rect2]
@@ -53,6 +67,7 @@ var _start_size: int
 
 
 func load_stage(number: int) -> bool:
+	_stage_number = number
 	var folder := "res://levels/stage%d/" % number
 	var files := DirAccess.get_files_at(folder)
 	files.sort()
@@ -81,6 +96,8 @@ func load_stage(number: int) -> bool:
 			grid[row] += line
 		width += int(beat.settings["width"])
 		beats.append(beat)
+		beat_ends.append(width * TILE)
+		beat_ids.append(str(beat.settings["id"]))
 
 	if beats.is_empty():
 		push_error("No beats found for Stage %d" % number)
@@ -106,6 +123,10 @@ func load_stage(number: int) -> bool:
 	var half_width: float = Pip.BOXES[_start_size].x / 2.0
 	_spawn.x = clampf(_spawn.x, half_width, bounds.end.x - half_width)
 	pip.place(_spawn, _start_size)
+	for object: StageOneObject in _objects:
+		object.pip = pip
+	if number == 1:
+		pip.moved.connect(_check_objects)
 	return true
 
 
@@ -131,6 +152,11 @@ func _build_beat(beat: Beat, grid: Array[String], stage: int) -> void:
 				_:
 					if FRUITS.has(symbol):
 						_build_fruit(symbol, top + Vector2(8, 8))
+						fruit_total += 1
+						if stage == 1 and symbol == "m":
+							_growth_popup = str(_cell_record(beat, "popups", col, row)["text"])
+					elif stage == 1 and symbol in STAGE_ONE_OBJECTS:
+						_build_stage_one_object(symbol, top, beat, col, row)
 					elif PLACEHOLDER_SIZES.has(symbol):
 						_build_placeholder(symbol, top, beat, col, row)
 	for record: Dictionary in beat.settings.get("prompts", []):
@@ -138,6 +164,55 @@ func _build_beat(beat: Beat, grid: Array[String], stage: int) -> void:
 		prompt.x = (beat.offset + int(record["x"])) * TILE + 8
 		prompt.text = record["text"]
 		_prompts.append(prompt)
+
+
+func beat_at(x: float) -> String:
+	for index in beat_ends.size():
+		if x < beat_ends[index]:
+			return beat_ids[index]
+	return beat_ids.back()
+
+
+func _build_stage_one_object(symbol: String, top: Vector2, beat: Beat, col: int, row: int) -> void:
+	var key: String = OBJECT_KEYS.get(symbol, "")
+	match symbol:
+		"F": key = "fans"
+		"M", "U": key = "enemies"
+		"1": key = "boxes"
+	var record := _cell_record(beat, key, col, row)
+	var popup := _cell_record(beat, "popups", col, row)
+	var center := top + Vector2(8, 8 if symbol in ["A", "S", "O", "F"] else 16)
+	var object := StageOneObject.new()
+	object.setup(symbol, center, record, popup.get("text", ""))
+	if symbol == "F":
+		var lip := beat.rows[row + 1 - int(record["updraft_tiles"])]
+		var left := col
+		var right := col + 1
+		while left > 0 and lip[left - 1] != "#":
+			left -= 1
+		while right < lip.length() and lip[right] != "#":
+			right += 1
+		object.set_draft_edges((beat.offset + left) * TILE, (beat.offset + right) * TILE)
+	object.points_earned.connect(points_earned.emit)
+	object.popup_requested.connect(popup_requested.emit)
+	object.fruit_released.connect(_spawn_apple)
+	_props.add_child(object)
+	_objects.append(object)
+	if symbol == "1":
+		fruit_total += int(str(record["drop"]).get_slice(" x", 1))
+
+
+func _spawn_apple(center: Vector2) -> void:
+	_build_fruit("a", center)
+
+
+func _check_objects(previous_feet: Vector2, approach_y: float) -> void:
+	var feet := pip.position
+	for object: StageOneObject in _objects:
+		if is_instance_valid(object) and absf(object.position.x - feet.x) < 64.0:
+			object.check_player(previous_feet, approach_y)
+			if pip.position.distance_squared_to(feet) > 256.0:
+				break
 
 
 func _tileset(stage: int) -> TileSet:
@@ -245,10 +320,14 @@ func _on_marker(body: Node2D, symbol: String, sprite: AnimatedSprite2D, sensor: 
 	sensor.set_deferred("monitoring", false)
 	if symbol == "C":
 		pip.save_checkpoint(feet)
+		if _stage_number == 1:
+			points_earned.emit(500)
 		sprite.play(&"out")
 		sprite.animation_finished.connect(sprite.play.bind(&"flag"), CONNECT_ONE_SHOT)
 	else:
 		sprite.play(&"pressed")
+		if _stage_number == 1:
+			stage_finishing.emit()
 		sprite.animation_finished.connect(_on_trophy_finished, CONNECT_ONE_SHOT)
 
 
@@ -263,16 +342,30 @@ func _build_fruit(symbol: String, center: Vector2) -> void:
 		"idle": [directory + str(FRUITS[symbol]) + ".png", true],
 		"collected": [directory + "Collected.png", false]})
 	var sensor := _sensor(center, Vector2(16, 16))
-	sensor.body_entered.connect(_on_fruit.bind(fruit, sensor))
+	sensor.body_entered.connect(_on_fruit.bind(fruit, sensor, symbol))
 
 
-func _on_fruit(body: Node2D, fruit: AnimatedSprite2D, sensor: Area2D) -> void:
+func _on_fruit(body: Node2D, fruit: AnimatedSprite2D, sensor: Area2D, symbol: String) -> void:
 	if body != pip or fruit.animation == &"collected":
 		return
 	sensor.queue_free()
 	fruit.play(&"collected")
 	fruit.animation_finished.connect(fruit.queue_free, CONNECT_ONE_SHOT)
 	fruit_collected.emit()
+	if _stage_number == 1:
+		points_earned.emit(int(FRUIT_POINTS[symbol]))
+		if symbol == "p":
+			if pip.hearts == pip.max_hearts:
+				pip.max_hearts = mini(5, pip.max_hearts + 1)
+				popup_requested.emit("HEART UP")
+			else:
+				popup_requested.emit("PINEAPPLE: HEART")
+			pip.hearts = mini(pip.max_hearts, pip.hearts + 1)
+		elif symbol == "m":
+			pip.largest_size = maxi(pip.largest_size, 1)
+			pip.hearts = pip.max_hearts
+			growth_collected.emit()
+			popup_requested.emit(_growth_popup)
 
 
 func _on_hazard(body: Node2D) -> void:
@@ -324,7 +417,11 @@ func _build_placeholder(symbol: String, top: Vector2, beat: Beat, col: int, row:
 func _object_record(beat: Beat, symbol: String, col: int, row: int) -> Dictionary:
 	if not OBJECT_KEYS.has(symbol):
 		return {}
-	for record: Dictionary in beat.settings.get(OBJECT_KEYS[symbol], []):
+	return _cell_record(beat, OBJECT_KEYS[symbol], col, row)
+
+
+func _cell_record(beat: Beat, key: String, col: int, row: int) -> Dictionary:
+	for record: Dictionary in beat.settings.get(key, []):
 		if int(record["x"]) == col and int(record["row"]) == row:
 			return record
 	return {}

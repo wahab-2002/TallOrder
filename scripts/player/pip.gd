@@ -1,6 +1,11 @@
 extends CharacterBody2D
 
 signal slam_landed(landing_rectangle: Rect2)
+signal moved(previous_feet: Vector2, approach_y: float)
+signal hit(cause: String)
+signal died(cause: String)
+signal size_changed(new_size: int)
+signal no_room
 
 const AnimationStrips := preload("res://scripts/animation_library.gd")
 const DUST := preload("res://assets/pixel_adventure_1/Other/Dust Particle.png")
@@ -19,6 +24,11 @@ const WALL_KICK_DISTANCE := 48.0
 var size_index: int = 0
 var largest_size: int = 0
 var hearts: int = 3
+var max_hearts: int = 3
+var playtest_feedback: bool
+var fan_ceiling: float = INF
+var _launched: bool
+var _fan_fall_speed: float
 var left_bound: float
 var right_bound: float
 var pit_depth: float = 640.0
@@ -71,23 +81,29 @@ func save_checkpoint(feet: Vector2) -> void:
 	_checkpoint_size = size_index
 
 
-func hurt() -> void:
+func hurt(cause: String = "spikes") -> void:
 	if _invulnerable > 0.0:
 		return
 	hearts -= 1
 	_invulnerable = 1.2
 	_sprite.play(&"Hit")
+	hit.emit(cause)
 	if hearts == 0:
-		_respawn()
+		_respawn(cause)
 
 
-func _respawn() -> void:
+func _respawn(cause: String) -> void:
+	died.emit(cause)
 	if hearts <= 0:
-		hearts = 3
+		hearts = max_hearts
 	if _size_tween:
 		_size_tween.kill()
+	var size_changed_on_respawn := size_index != _checkpoint_size
 	_apply_size(_checkpoint_size)
 	global_position = _checkpoint
+	if size_changed_on_respawn:
+		size_changed.emit(size_index)
+	_launched = false
 	velocity = Vector2.ZERO
 	_slamming = false
 	_tracking_jump = false
@@ -106,17 +122,18 @@ func _respawn() -> void:
 func _physics_process(delta: float) -> void:
 	if global_position.y - BOXES[size_index].y >= pit_depth:
 		hearts -= 1
-		_respawn()
+		_respawn("pit")
 		return
 
 	_invulnerable = maxf(_invulnerable - delta, 0.0)
 	_switch_cooldown = maxf(_switch_cooldown - delta, 0.0)
 	_feedback_time = maxf(_feedback_time - delta, 0.0)
-	_feedback.visible = _feedback_time > 0.0
+	_feedback.visible = not playtest_feedback and _feedback_time > 0.0
 	_sprite.visible = _invulnerable == 0.0 or int(_invulnerable * 20.0) % 2 == 0
 	_sprite.modulate = Color(1.0, 0.28, 0.28) if _feedback_time > 0.52 else Color.WHITE
 
-	var grounded := is_on_floor()
+	var grounded := is_on_floor() and not _launched
+	_launched = false
 	var direction := Input.get_axis(&"move_left", &"move_right")
 	if grounded:
 		_coyote = 0.1
@@ -153,17 +170,53 @@ func _physics_process(delta: float) -> void:
 		if size_index == 1 and not grounded and direction * wall < 0.0:
 			velocity.y = minf(velocity.y, 72.0)
 
+	if fan_ceiling != INF:
+		if size_index == 0:
+			velocity.y = clampf((fan_ceiling - position.y) / delta, -145.0, 0.0)
+			_can_double = true
+		elif size_index == 1 and velocity.y > 0.0:
+			# Scale both the fall velocity and gravity while inside the draft.
+			velocity.y = minf(velocity.y, (_fan_fall_speed + gravity * FALL_GRAVITY * delta * 0.25))
+			_fan_fall_speed = velocity.y
+		else:
+			_fan_fall_speed = 0.0
+	else:
+		_fan_fall_speed = maxf(0.0, velocity.y * 0.25)
+	fan_ceiling = INF
+
+	var previous_feet := global_position
+	var approach_y := velocity.y
 	move_and_slide()
 	if is_on_wall() or is_on_floor():
 		_kick_remaining = 0.0
 	global_position.x = clampf(global_position.x, left_bound + BOXES[size_index].x / 2.0,
 		right_bound - BOXES[size_index].x / 2.0)
+	moved.emit(previous_feet, approach_y)
 	if is_on_floor() and _slamming:
 		_slamming = false
 		var box: Vector2 = BOXES[size_index]
 		slam_landed.emit(Rect2(global_position - Vector2(box.x / 2.0, box.y), box))
 	_measure_jump()
 	_update_animation()
+
+
+func body_rect() -> Rect2:
+	var dimensions: Vector2 = BOXES[size_index]
+	return Rect2(position - Vector2(dimensions.x * 0.5, dimensions.y), dimensions)
+
+
+func is_slamming() -> bool:
+	return _slamming
+
+
+func launch(tiles: float) -> void:
+	_start_jump(tiles * 16.0, _jump_gravity())
+	_jump_cut_speed = 0.0
+	_coyote = 0.0
+	_can_double = true
+	_slamming = false
+	_kick_remaining = 0.0
+	_launched = true
 
 
 func _jump_gravity() -> float:
@@ -244,12 +297,15 @@ func _switch_size(next_size: int, grounded: bool) -> void:
 		_no_room_count += 1
 		_feedback.text = "NO ROOM" if _no_room_count <= 3 else ""
 		_feedback_time = 0.65
+		if playtest_feedback and _no_room_count <= 3:
+			no_room.emit()
 		return
 
 	var old_scale := _sprite.scale
 	var sprite_y := global_position.y - new_feet.y
 	global_position = new_feet
 	_apply_size(next_size)
+	size_changed.emit(size_index)
 	_switch_cooldown = 0.2
 	if not grounded and next_size == 0:
 		_can_double = true

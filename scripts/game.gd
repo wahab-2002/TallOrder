@@ -1,12 +1,19 @@
 extends Node2D
 
 const LevelLoader := preload("res://scripts/level/level_loader.gd")
+const PlaytestHUD := preload("res://scripts/ui/playtest_hud.gd")
+const PlaytestLog := preload("res://scripts/playtest_log.gd")
 const Pip := preload("res://scripts/player/pip.gd")
 const BACKGROUNDS := ["Green", "Yellow", "Gray", "Purple"]
 const HALF_VIEW := Vector2(240, 135)
 
+var _hud: PlaytestHUD
+var _log: PlaytestLog
+var _finishing: bool
+var _cleared: bool
+var _freeze: float
+var _popup_time: float
 var _stage: LevelLoader
-var _stage_number: int
 var _fruit: int
 var _all_sizes: bool
 var _collision_debug: bool
@@ -23,6 +30,8 @@ var _drift: float
 
 
 func _ready() -> void:
+	_hud = PlaytestHUD.new()
+	$HUD.add_child(_hud)
 	_load_stage(1)
 
 
@@ -38,17 +47,101 @@ func _load_stage(number: int) -> void:
 		_stage.queue_free()
 	get_tree().paused = false
 	_stage = next
-	_stage_number = number
 	_fruit = 0
 	_look_ahead = 0.0
 	_shake_time = 0.0
 	_stage.show_collision = _collision_debug
 	if _all_sizes:
 		_stage.pip.largest_size = 2
+	_hud.visible = number == 1
+	_status.visible = number != 1
+	_prompt.visible = number != 1
+	_hud.score = 0
+	_hud.prompt = ""
+	_hud.popup = ""
+	_hud.results.clear()
+	_hud.flash = 0.0
+	_freeze = 0.0
+	_popup_time = 0.0
+	_finishing = false
+	_cleared = false
+	_log = null
+	if number == 1:
+		_log = PlaytestLog.new()
+		_log.start(_stage.beat_ids)
+		_stage.points_earned.connect(_add_score)
+		_stage.popup_requested.connect(_show_popup)
+		_stage.growth_collected.connect(_on_growth)
+		_stage.stage_finishing.connect(_on_stage_finishing)
+		_stage.stage_cleared.connect(_on_stage_clear)
+		_stage.pip.hit.connect(_record.bind("hit"))
+		_stage.pip.died.connect(_record.bind("death"))
+		_stage.pip.size_changed.connect(_on_size_changed)
+		_stage.pip.moved.connect(_on_move)
+		_stage.pip.playtest_feedback = true
+		_stage.pip.no_room.connect(_show_popup.bind("NO ROOM"))
+		_record("", "")
 	_stage.fruit_collected.connect(_count_fruit)
 	_stage.pip.slam_landed.connect(_on_slam)
 	_pattern.texture = load("res://assets/pixel_adventure_1/Background/%s.png" % BACKGROUNDS[number - 1])
 	_update_view(0.0)
+	_update_hud()
+
+
+func _physics_process(delta: float) -> void:
+	if _log != null and not get_tree().paused and not _finishing:
+		_log.advance(delta)
+
+
+func _on_move(_previous_feet: Vector2, _approach_y: float) -> void:
+	_record("", "")
+
+
+func _record(detail: String, event: String) -> void:
+	var location := _stage.pip.position
+	_log.record(_stage.beat_at(location.x), location, event, detail)
+
+
+func _on_size_changed(size_index: int) -> void:
+	_record(Pip.SIZE_NAMES[size_index], "size_change")
+
+
+func _add_score(points: int) -> void:
+	_hud.score += points
+
+
+func _show_popup(message: String) -> void:
+	_hud.popup = message
+	_popup_time = 2.5
+	_hud.queue_redraw()
+	_record(message, "popup_shown")
+
+
+func _on_growth() -> void:
+	_freeze = 1.0
+	_hud.flash = 1.0
+	get_tree().paused = true
+
+
+func _on_stage_finishing() -> void:
+	_finishing = true
+	_stage.pip.set_physics_process(false)
+	_record("", "stage_clear")
+	_log.finish()
+
+
+func _on_stage_clear() -> void:
+	_cleared = true
+	get_tree().paused = true
+	var elapsed := int(_log.seconds)
+	_hud.results = PackedStringArray([
+		"TIME %02d:%02d" % [floori(elapsed / 60.0), elapsed % 60],
+		"DEATHS %d" % _log.deaths,
+		"FRUIT %d OF %d" % [_fruit, _stage.fruit_total],
+	])
+	_hud.popup = ""
+	_hud.prompt = ""
+	_update_hud()
 
 
 func _count_fruit() -> void:
@@ -60,8 +153,19 @@ func _on_slam(_landing_rectangle: Rect2) -> void:
 
 
 func _process(delta: float) -> void:
+	if _freeze > 0.0:
+		_freeze = maxf(0.0, _freeze - delta)
+		_hud.flash = clampf((_freeze - 0.78) / 0.22, 0.0, 1.0)
+		_update_hud()
+		if _freeze == 0.0 and not _cleared:
+			get_tree().paused = false
 	if not get_tree().paused and is_instance_valid(_stage):
 		_update_view(delta)
+		if _log != null:
+			_popup_time = maxf(0.0, _popup_time - delta)
+			if _popup_time == 0.0:
+				_hud.popup = ""
+			_update_hud()
 
 
 func _update_view(delta: float) -> void:
@@ -76,8 +180,14 @@ func _update_view(delta: float) -> void:
 	_drift += delta * 3.0
 	var scroll := _camera.position * 0.3 + Vector2(_drift, 0)
 	_pattern.position = -Vector2(fposmod(scroll.x, 64), fposmod(scroll.y, 64)).floor()
-	_status.text = "Fruit %d    Hearts %d" % [_fruit, pip.hearts]
-	_prompt.text = _stage.nearby_prompt()
+	if _log == null:
+		_status.text = "Fruit %d    Hearts %d" % [_fruit, pip.hearts]
+		_prompt.text = _stage.nearby_prompt()
+	elif not _finishing:
+		var prompt := _stage.nearby_prompt()
+		if not prompt.is_empty() and prompt != _hud.prompt:
+			_record(prompt, "prompt_shown")
+		_hud.prompt = prompt
 	if _stats_debug:
 		_stats.text = "%s   Velocity %.0f, %.0f px/s\nLast jump %.2f high · %.2f across (tiles)" % [
 			Pip.SIZE_NAMES[pip.size_index], pip.velocity.x, pip.velocity.y,
@@ -86,13 +196,38 @@ func _update_view(delta: float) -> void:
 		_stage.queue_redraw()
 
 
+func _update_hud() -> void:
+	var pip := _stage.pip
+	_hud.hearts = pip.hearts
+	_hud.max_hearts = pip.max_hearts
+	_hud.size_index = pip.size_index
+	_hud.largest_size = pip.largest_size
+	_hud.queue_redraw()
+
+
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed(&"pause"):
+	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_R:
+		_all_sizes = false
+		_load_stage(1)
+		get_viewport().set_input_as_handled()
+		return
+	if _cleared and event.is_action_pressed(&"jump"):
+		_all_sizes = false
+		_load_stage(1)
+		get_viewport().set_input_as_handled()
+		return
+	if event.is_action_pressed(&"pause") and not _finishing and _freeze == 0.0:
 		get_tree().paused = not get_tree().paused
 		if get_tree().paused:
-			_prompt.text = "PAUSED"
+			if _log == null:
+				_prompt.text = "PAUSED"
+			else:
+				_hud.prompt = "PAUSED"
+				_hud.queue_redraw()
+		elif _log != null:
+			_hud.prompt = _stage.nearby_prompt()
 		get_viewport().set_input_as_handled()
-	if not OS.is_debug_build() or not event is InputEventKey:
+	if not OS.has_feature("editor") or not event is InputEventKey:
 		return
 	var key := event as InputEventKey
 	if not key.pressed or key.echo or not is_instance_valid(_stage):

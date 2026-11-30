@@ -5,7 +5,7 @@ const ART := "res://assets/pixel_adventure_1/"
 
 static func add_strip(frames: SpriteFrames, animation: StringName, path: String,
 		frame_size: Vector2i, loop: bool) -> void:
-	var sheet: Texture2D = load(ART + path)
+	var sheet: Texture2D = load(path if path.begins_with("res://") else ART + path)
 	frames.add_animation(animation)
 	frames.set_animation_speed(animation, 20.0)
 	frames.set_animation_loop(animation, loop)

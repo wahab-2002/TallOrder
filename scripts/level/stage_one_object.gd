@@ -1,0 +1,239 @@
+extends Node2D
+
+signal points_earned(points: int)
+signal fruit_released(center: Vector2)
+signal popup_requested(text: String)
+
+const AnimationStrips := preload("res://scripts/animation_library.gd")
+const Pip := preload("res://scripts/player/pip.gd")
+
+var kind: String
+var pip: Pip
+var _art: AnimatedSprite2D
+var _box: StaticBody2D
+var _hitbox: Rect2
+var _draft: Rect2
+var _anchor: Vector2
+var _rail_end: Vector2
+var _distance: float
+var _speed: float
+var _arc: float
+var _period: float
+var _chain_texture: Texture2D
+var _direction: float
+var _elapsed: float
+var _return_in: float
+var _used: bool
+var _popup: String
+var _drops: int
+
+
+func setup(symbol: String, center: Vector2, record: Dictionary, popup: String) -> void:
+	kind = symbol
+	position = center
+	_anchor = center
+	_popup = popup
+	match kind:
+		"F":
+			_sprite("Traps/Fan/On (24x8).png", Vector2i(24, 8), Vector2(0, 4))
+			var lift := float(record["updraft_tiles"]) * 16.0
+			_draft = Rect2(0, center.y + 8.0 - lift, 0, lift)
+		"A":
+			_sprite("Traps/Arrow/Idle (18x18).png", Vector2i(18, 18))
+			_add_clip(&"hit", "Traps/Arrow/Hit (18x18).png", Vector2i(18, 18), false)
+			_hitbox = Rect2(-9, -9, 18, 18)
+			_art.animation_finished.connect(_art.hide)
+		"S":
+			_sprite("Traps/Saw/On (38x38).png", Vector2i(38, 38))
+			_chain_texture = preload("res://assets/pixel_adventure_1/Traps/Saw/Chain.png")
+			var path: Array = record["path_cells"]
+			var start_y := float(path[0]["row"]) * 16.0 + 8.0
+			var end_y := float(path[1]["row"]) * 16.0 + 8.0
+			_anchor.y = start_y
+			_rail_end = Vector2(center.x, end_y)
+			_distance = absf(end_y - start_y)
+			_speed = float(record["speed_px_s"])
+			_elapsed = absf(center.y - start_y) / _speed
+		"O":
+			_sprite("Traps/Spiked Ball/Spiked Ball.png", Vector2i(28, 28))
+			_chain_texture = preload("res://assets/pixel_adventure_1/Traps/Spiked Ball/Chain.png")
+			_distance = float(record["chain_tiles"]) * 16.0
+			_arc = deg_to_rad(float(record["arc_deg"])) * 0.5
+			_period = float(record["period_s"])
+			position.y += _distance
+		"1":
+			_sprite("Items/Boxes/Box1/Idle.png", Vector2i(28, 24), Vector2(0, -12))
+			_add_clip(&"break", "Items/Boxes/Box1/Break.png", Vector2i(28, 24), false)
+			_box = StaticBody2D.new()
+			_box.collision_mask = 0
+			var collider := CollisionShape2D.new()
+			var rectangle := RectangleShape2D.new()
+			rectangle.size = Vector2(28, 24)
+			collider.shape = rectangle
+			collider.position.y = -12.0
+			_box.add_child(collider)
+			add_child(_box)
+			_drops = int(str(record["drop"]).get_slice(" x", 1))
+		"T":
+			_sprite("Traps/Trampoline/Idle.png", Vector2i(28, 28), Vector2(0, -14))
+			_add_clip(&"bounce", "Traps/Trampoline/Jump (28x28).png", Vector2i(28, 28), false)
+			_art.animation_finished.connect(_art.play.bind(&"idle"))
+			_hitbox = Rect2(-12, -11, 24, 11)
+		"M":
+			_sprite("res://assets/pixel_adventure_2/Enemies/Mushroom/Run (32x32).png",
+				Vector2i(32, 32), Vector2(0, -16))
+			_add_clip(&"hit", "res://assets/pixel_adventure_2/Enemies/Mushroom/Hit.png",
+				Vector2i(32, 32), false)
+			_hitbox = Rect2(-11, -17, 22, 17)
+			_direction = -1.0 if record["facing"] == "left" else 1.0
+			_art.flip_h = _direction > 0.0
+		"U":
+			_sprite("res://assets/pixel_adventure_2/Enemies/Turtle/Idle 1 (44x26).png",
+				Vector2i(44, 26), Vector2(0, -26))
+			_add_clip(&"hit", "res://assets/pixel_adventure_2/Enemies/Turtle/Hit (44x26).png",
+				Vector2i(44, 26), false)
+			_art.scale = Vector2(2, 2)
+			_art.flip_h = record["facing"] == "right"
+			_hitbox = Rect2(-36, -46, 72, 46)
+
+
+func set_draft_edges(left: float, right: float) -> void:
+	_draft.position.x = left
+	_draft.size.x = right - left
+
+
+func _sprite(path: String, frame: Vector2i, offset := Vector2.ZERO) -> void:
+	_art = AnimatedSprite2D.new()
+	_art.sprite_frames = SpriteFrames.new()
+	_art.position = offset
+	_add_clip(&"idle", path, frame, true)
+	add_child(_art)
+	_art.play(&"idle")
+
+
+func _add_clip(clip: StringName, path: String, frame: Vector2i, loop: bool) -> void:
+	AnimationStrips.add_strip(_art.sprite_frames, clip, path, frame, loop)
+
+
+func _physics_process(delta: float) -> void:
+	if _used or not is_instance_valid(pip):
+		return
+	_elapsed += delta
+	match kind:
+		"F":
+			if _draft.grow_individual(0, 2, 0, 1).has_point(pip.position):
+				pip.fan_ceiling = _draft.position.y - 1.0
+		"A":
+			if _return_in > 0.0:
+				_return_in = maxf(0.0, _return_in - delta)
+				if _return_in == 0.0:
+					_art.show()
+					_art.play(&"idle")
+		"S":
+			position = _anchor.lerp(_rail_end, pingpong(_elapsed * _speed, _distance) / _distance)
+			queue_redraw()
+		"O":
+			var angle := sin(_elapsed * TAU / _period) * _arc
+			position = _anchor + Vector2(sin(angle), cos(angle)) * _distance
+			queue_redraw()
+		"M":
+			_walk(delta)
+
+
+func _walk(delta: float) -> void:
+	var probe := position + Vector2(_direction * (10.0 + 40.0 * delta), -1)
+	if _solid_between(position - Vector2(0, 7), probe - Vector2(0, 6)) or (
+			not _solid_between(probe, probe + Vector2(0, 3))):
+		_direction = -_direction
+		_art.flip_h = _direction > 0.0
+	position.x += _direction * 40.0 * delta
+
+
+func _solid_between(from: Vector2, to: Vector2) -> bool:
+	var ray := PhysicsRayQueryParameters2D.create(from, to, 1)
+	return not get_world_2d().direct_space_state.intersect_ray(ray).is_empty()
+
+
+func _draw() -> void:
+	if _chain_texture == null:
+		return
+	var start := _anchor - position
+	var end := _rail_end - position if kind == "S" else Vector2.ZERO
+	var length := start.distance_to(end)
+	var step := float(_chain_texture.get_height())
+	var half := _chain_texture.get_size() * 0.5
+	for offset in range(0, ceili(length), ceili(step)):
+		draw_texture(_chain_texture, start.move_toward(end, offset).round() - half)
+
+
+func check_player(previous_feet: Vector2, approach_y: float) -> void:
+	if _used:
+		return
+	var player_box := pip.body_rect()
+	match kind:
+		"A":
+			if _return_in == 0.0 and player_box.intersects(_hitbox_at_position()):
+				_return_in = 3.0
+				_art.play(&"hit")
+				pip.launch(4.0)
+		"S", "O":
+			var closest := position.clamp(player_box.position, player_box.end)
+			var radius := 17.0 if kind == "S" else 13.0
+			if position.distance_squared_to(closest) < radius * radius:
+				pip.hurt("saw" if kind == "S" else "spiked_ball")
+		"T", "M", "U":
+			_check_top_contact(player_box, previous_feet, approach_y)
+		"1":
+			_check_box(previous_feet, approach_y)
+
+
+func _hitbox_at_position() -> Rect2:
+	return Rect2(position + _hitbox.position, _hitbox.size)
+
+
+func _check_top_contact(player_box: Rect2, previous_feet: Vector2, approach_y: float) -> void:
+	var target := _hitbox_at_position()
+	var aligned := player_box.end.x > target.position.x and player_box.position.x < target.end.x
+	if aligned and approach_y >= 0.0 and previous_feet.y <= target.position.y + 1.0 			and pip.position.y >= target.position.y:
+		pip.position.y = target.position.y
+		if kind == "T":
+			_art.play(&"bounce")
+			var heights := [4.0, 7.0, 3.0]
+			pip.launch(12.0 if pip.is_slamming() else heights[pip.size_index])
+		elif kind == "U" and pip.size_index == 0:
+			pip.launch(5.0)
+			_show_popup()
+		else:
+			pip.launch(2.5)
+			points_earned.emit(100 if kind == "M" else 200)
+			_used = true
+			_art.play(&"hit")
+			_art.animation_finished.connect(queue_free, CONNECT_ONE_SHOT)
+	elif kind != "T" and player_box.intersects(target):
+		pip.hurt("mushroom" if kind == "M" else "turtle")
+
+
+func _check_box(previous_feet: Vector2, approach_y: float) -> void:
+	for index in pip.get_slide_collision_count():
+		var impact := pip.get_slide_collision(index)
+		if impact.get_collider() != _box:
+			continue
+		if pip.size_index == 0:
+			if absf(impact.get_normal().x) > 0.5 or impact.get_normal().y > 0.5 or (
+					approach_y > 0.0 and previous_feet.y < position.y - 24.5):
+				_show_popup()
+		elif pip.size_index == 2 or (absf(impact.get_normal().y) > 0.5 and absf(approach_y) > 20.0):
+			_used = true
+			_box.queue_free()
+			_art.play(&"break")
+			_art.animation_finished.connect(queue_free, CONNECT_ONE_SHOT)
+			points_earned.emit(50)
+			for index_in_drop in _drops:
+				fruit_released.emit(position + Vector2((index_in_drop - (_drops - 1) * 0.5) * 18.0, -36))
+		break
+
+
+func _show_popup() -> void:
+	if not _popup.is_empty():
+		popup_requested.emit(_popup)
+		_popup = ""

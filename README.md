@@ -6,9 +6,9 @@ A pixel-art platformer by Abdul Wahab Ahmed. Pip changes size to fit different t
 
 Open `project.godot` in Godot 4.7 and press **F6** with `scenes/game.tscn` open, or press **F5** from any scene. From a terminal at the project root, run `godot --path .`.
 
-The project uses the GL Compatibility renderer. Export presets are included for Windows, macOS, and Linux. Install the matching Godot export templates and create the `export/` directory before exporting.
+The project uses the GL Compatibility renderer. The Windows, macOS, and Linux presets use the matching Godot export templates. The macOS playtest export is written to `export/playtest1/TallOrder.zip`. Unzip it and launch **Tall Order.app**.
 
-This build starts in Stage 1. In the editor or a debug export, use **1–4** to load any stage. Fans, arrows, and other placeholder objects are visual only, so routes that depend on them are incomplete.
+The playtest starts in Stage 1. Reach the trophy to see your time, deaths, and fruit count. Losing your last heart returns you to the last checkpoint with full hearts.
 
 ## Controls
 
@@ -20,8 +20,12 @@ This build starts in Stage 1. In the editor or a debug export, use **1–4** to 
 | Shrink | C or Q | Left bumper |
 | Slam while Big and airborne | Down or S | D-pad or left stick down |
 | Pause or resume | Enter or Esc | Start |
+| Restart Stage 1 | R | |
+| Play again after Stage Clear | Z or Space | A / south face button |
 
 Small can jump again in midair. Normal can slide against walls and jump away from them. Growing from Normal to Big in midair also starts a slam.
+
+Editor builds support these debug keys. Exported builds disable them.
 
 | Debug key | Action |
 | --- | --- |
@@ -29,6 +33,16 @@ Small can jump again in midair. Normal can slide against walls and jump away fro
 | F1 | Unlock all sizes |
 | F2 | Toggle collision outlines |
 | F3 | Show size, velocity, and the last jump's height and distance |
+
+## Playtest logs
+
+Each attempt writes events to `user://playtest_logs/session_<date_time>.csv`. Clearing the stage adds a matching `_summary.csv` with time, deaths, and hits per beat. The timer excludes pauses and the Melon freeze.
+
+| Platform | Log folder |
+| --- | --- |
+| macOS | `~/Library/Application Support/Godot/app_userdata/Tall Order/playtest_logs/` |
+| Windows | `%APPDATA%\Godot\app_userdata\Tall Order\playtest_logs\` |
+| Linux | `~/.local/share/godot/app_userdata/Tall Order/playtest_logs/` or the equivalent under `$XDG_DATA_HOME` |
 
 ## Credits
 
