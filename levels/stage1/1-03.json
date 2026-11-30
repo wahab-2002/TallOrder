@@ -5,7 +5,7 @@
   "width": 26,
   "height": 40,
   "floor_row": 35,
-  "notes": "5-tall plateau needs the double jump (5.5); then a 7-wide pit (max 8).",
+  "notes": "4-tall plateau needs the double jump (5.5 max, 3 single); then a 7-wide pit (max 8).",
   "prompts": [
     {
       "x": 2,
