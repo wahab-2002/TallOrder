@@ -2,6 +2,7 @@ extends Node2D
 
 signal defeated(enemy: Node2D, method: String)
 
+const PlantSeed := preload("res://scripts/level/plant_seed.gd")
 const Pip := preload("res://scripts/player/pip.gd")
 const AnimationStrips := preload("res://scripts/animation_library.gd")
 const ART := "res://assets/pixel_adventure_2/Enemies/"
@@ -23,6 +24,7 @@ var _art: AnimatedSprite2D
 var _popup: String
 var _stunned: bool
 var _speed: float
+var _fire_interval: float
 
 signal popup_requested(message: String)
 
@@ -55,6 +57,15 @@ func setup(record: Dictionary, feet: Vector2, popup: String) -> void:
 			asleep = record.get("asleep", false)
 			_hitbox = Rect2(-36, -46, 72, 46)
 			spikes_out = not asleep
+		"plant":
+			frame = Vector2i(44, 42)
+			path = "Plant/"
+			idle = "Idle (44x42).png"
+			hit = "Hit (44x42).png"
+			enemy_class = 1
+			_hitbox = Rect2(-14, -35, 28, 35)
+			_speed = float(record.get("seed_speed_px_s", 140))
+			_fire_interval = float(record.get("fire_interval_s", 2.0))
 	_art = AnimatedSprite2D.new()
 	_art.sprite_frames = SpriteFrames.new()
 	_art.scale = Vector2.ONE * scale_factor
@@ -66,6 +77,9 @@ func setup(record: Dictionary, feet: Vector2, popup: String) -> void:
 		_clip("out", path + "Idle 2 (44x26).png", frame)
 		_clip("extend", path + "Spikes out (44x26).png", frame, false)
 		_clip("retract", path + "Spikes in (44x26).png", frame, false)
+	if kind == "plant":
+		_clip("attack", path + "Attack (44x42).png", frame, false)
+		_art.animation_finished.connect(_resume_plant_idle)
 	add_child(_art)
 	_art.play(&"out" if spikes_out else &"idle")
 
@@ -136,6 +150,24 @@ func _physics_process(delta: float) -> void:
 		"turtle":
 			if not asleep:
 				_cycle_spikes()
+		"plant":
+			if _clock >= _fire_interval and absf(pip.position.x - position.x) < 480.0:
+				_clock = fmod(_clock, _fire_interval)
+				_fire_seed()
+
+
+func _fire_seed() -> void:
+	var seed := PlantSeed.new()
+	seed.pip = pip
+	seed.speed = _speed * _direction
+	seed.position = Vector2(_direction * 14.0, -30.0)
+	add_child(seed)
+	_art.play(&"attack")
+
+
+func _resume_plant_idle() -> void:
+	if alive:
+		_art.play(&"idle")
 
 
 func _cycle_spikes() -> void:
