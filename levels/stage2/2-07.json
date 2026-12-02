@@ -5,7 +5,7 @@
   "width": 30,
   "height": 40,
   "floor_row": 35,
-  "notes": "Spike pit with 3 fans (6-tile updraft); saws ride a rail at height 7. Small rises into the saws; Normal glides across.",
+  "notes": "Spike pit with 3 fans (6-tile updraft); saws ride a rail at height 7. Small rises into the saws; Normal glides across at base speed.",
   "fans": [
     {
       "x": 10,
@@ -18,7 +18,7 @@
       "updraft_tiles": 6
     },
     {
-      "x": 18,
+      "x": 21,
       "row": 34,
       "updraft_tiles": 6
     }
