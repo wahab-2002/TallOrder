@@ -109,4 +109,3 @@ func _banner(message: String, y: float) -> void:
 	var width := PixelText.width(message) + 16
 	draw_rect(Rect2(floorf((480 - width) / 2.0), y, width, 16), BAND)
 	PixelText.paint(self, message, Vector2(floorf((480 - PixelText.width(message)) / 2.0), y + 3))
-

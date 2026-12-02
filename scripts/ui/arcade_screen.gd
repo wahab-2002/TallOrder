@@ -228,7 +228,7 @@ func _tally() -> void:
 func tally_shown(index: int) -> int:
 	if index >= tally_values.size():
 		return 0
-	var fraction := clampf((age - index * 0.27) / 0.65, 0.0, 1.0)
+	var fraction := clampf((age - index * 0.34) / 0.34, 0.0, 1.0)
 	var value := tally_values[index]
 	return value if fraction >= 1.0 else floori(value * fraction / 100.0) * 100
 
