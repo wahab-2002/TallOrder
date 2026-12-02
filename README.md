@@ -6,9 +6,17 @@ A pixel-art platformer by Abdul Wahab Ahmed. Pip changes size to fit different t
 
 Open `project.godot` in Godot 4.7 and press **F6** with `scenes/game.tscn` open, or press **F5** from any scene. From a terminal at the project root, run `godot --path .`.
 
-The project uses the GL Compatibility renderer. The Windows, macOS, and Linux presets use the matching Godot export templates. The macOS playtest export is written to `export/playtest3/TallOrder.zip`. Unzip it and launch **Tall Order.app**.
+The project uses the GL Compatibility renderer. Start at the title, select **Arcade** and a hero, then play Stages 1–4. **Practice** lets you choose a stage without saving a high score. Arcade high scores and settings save to `user://highscores.json` and `user://settings.cfg`.
 
-The playtest starts in Stage 1. Reach a trophy to see your time, deaths, and fruit count, then press Jump to advance. You start with three lives. Losing your last heart spends a life and returns you to the last checkpoint with full hearts. At Game Over, press Jump within nine seconds to continue with three lives at a cost of up to 5,000 points.
+The release presets use matching Godot 4.7 templates. Builds live under `export/playtest4/`.
+
+| Platform | Launch |
+| --- | --- |
+| macOS | Unzip `TallOrder.zip` and open **Tall Order.app** |
+| Windows | Run `windows/TallOrder.exe` alongside its `.pck` |
+| Linux | Run `linux/TallOrder.x86_64` alongside its `.pck` |
+
+You start with three lives. At Game Over, press Jump within nine seconds to continue with three lives at a cost of up to 5,000 points.
 
 ## Controls
 
@@ -20,8 +28,9 @@ The playtest starts in Stage 1. Reach a trophy to see your time, deaths, and fru
 | Shrink | C or Q | Left bumper |
 | Slam while Big and airborne | Down or S | D-pad or left stick down |
 | Pause or resume | Enter or Esc | Start |
-| Restart Stage 1 | R | |
-| Advance after Stage Clear | Z or Space | A / south face button |
+| Navigate menus | Arrow keys or W / A / S / D | D-pad or left stick |
+| Confirm or advance | Z or Space | A / south face button |
+| Back in menus | X or Esc | Right bumper or Start |
 
 Small can jump again in midair. Normal can slide against walls and jump away from them. Growing from Normal to Big in midair also starts a slam.
 
