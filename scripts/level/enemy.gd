@@ -33,6 +33,7 @@ var _stun_time: float
 var _charge_range: float
 var _rock_vertical: float
 var _split_kick: float
+var split_parent: Node2D
 
 signal popup_requested(message: String)
 

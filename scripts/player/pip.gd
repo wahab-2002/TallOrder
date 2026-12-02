@@ -51,6 +51,7 @@ var _buffer: float
 var _can_double: bool
 var _jump_cut_speed: float
 var _slamming: bool
+var slam_passed_floor: bool
 var _kick_remaining: float
 var _kick_direction: float
 var _last_wall: float
@@ -170,6 +171,8 @@ func _physics_process(delta: float) -> void:
 	elif Input.is_action_just_pressed(&"shrink"):
 		_switch_size(size_index - 1, grounded)
 	if size_index == 2 and mega_time == 0.0 and not grounded and Input.is_action_just_pressed(&"move_down"):
+		if not _slamming:
+			slam_passed_floor = false
 		_slamming = true
 
 	var speed: float = SPEEDS[size_index] * (1.4 if speed_time > 0.0 else 1.0)
@@ -217,6 +220,8 @@ func _physics_process(delta: float) -> void:
 	moved.emit(previous_feet, approach_y)
 	if is_on_floor() and _slamming:
 		finish_slam()
+		if not _slamming:
+			slam_passed_floor = false
 	_measure_jump()
 	_update_animation()
 
@@ -262,6 +267,12 @@ func stands_on(body: PhysicsBody2D) -> bool:
 
 func is_slamming() -> bool:
 	return _slamming
+
+
+func continue_slam_through_floor() -> void:
+	slam_passed_floor = true
+	_slamming = true
+	_launched = true
 
 
 func finish_slam() -> void:
@@ -370,6 +381,7 @@ func _switch_size(next_size: int, grounded: bool) -> void:
 	if not grounded and next_size == 0:
 		_can_double = true
 	_slamming = not grounded and next_size == 2
+	slam_passed_floor = false
 	_kick_remaining = 0.0
 
 	var target := Vector2.ONE * (next_size + 1)

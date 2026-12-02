@@ -283,6 +283,7 @@ func _on_enemy_defeated(node: Node2D, _method: String) -> void:
 			var child := _add_enemy(enemy.root_index,
 				{"type": next, "facing": "left" if direction < 0.0 else "right"},
 				enemy.position + Vector2(direction * 2.0, -1.0))
+			child.split_parent = enemy
 			child.pop_out()
 	if _gates.has(enemy.beat_id):
 		for member: Enemy in _enemies:
@@ -423,13 +424,22 @@ func _on_slam(player: Rect2) -> void:
 	var first_row := floori((player.end.y + 0.2) / TILE)
 	var range_left := floori((player.position.x - 3 * TILE) / TILE)
 	var range_right := ceili((player.end.x + 3 * TILE) / TILE)
-	for row in range(first_row, first_row + 2):
-		for col in range(range_left, range_right):
-			_break_block(Vector2i(col, row))
+	if not pip.slam_passed_floor:
+		var through_floor := false
+		for row in range(first_row, first_row + 2):
+			for col in range(range_left, range_right):
+				var cell := Vector2i(col, row)
+				if row == first_row and _blocks.has(cell) and col * TILE < player.end.x \
+						and (col + 1) * TILE > player.position.x:
+					through_floor = true
+				_break_block(cell)
+		if through_floor:
+			pip.continue_slam_through_floor()
 	var shockwave := Rect2(Vector2(player.position.x - 3 * TILE, player.end.y - 3 * TILE),
 		Vector2(player.size.x + 6 * TILE, 5 * TILE))
 	for enemy: Enemy in _enemies.duplicate():
-		if enemy.enemy_class < 2 and shockwave.has_point(enemy.position):
+		if enemy.enemy_class < 2 and shockwave.has_point(enemy.position) \
+				and (enemy.split_parent == null or not enemy.split_parent.bounds().intersects(player.grow(1.0))):
 			enemy.defeat("shockwave")
 	for object: StageOneObject in _objects:
 		if is_instance_valid(object) and object.kind in ["1", "2", "3"] \
@@ -441,6 +451,7 @@ func _break_block(cell: Vector2i) -> void:
 	if _blocks.has(cell):
 		_blocks[cell].queue_free()
 		_blocks.erase(cell)
+		points_earned.emit(20)
 
 
 func open_arena_gate(beat_id: String) -> void:
