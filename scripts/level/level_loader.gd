@@ -23,6 +23,7 @@ const FLOOR_Y := FLOOR_ROW * TILE
 const TERRAIN := preload("res://assets/pixel_adventure_1/Terrain/Terrain (16x16).png")
 const BLOCK := preload("res://assets/pixel_adventure_1/Traps/Blocks/Idle.png")
 const SPIKE := preload("res://assets/pixel_adventure_1/Traps/Spikes/Idle.png")
+const GOLD_METAL_TILE := Vector2i(17, 9)
 const TERRAIN_ORIGIN := [Vector2i(6, 0), Vector2i(6, 4), Vector2i(12, 5), Vector2i(6, 8)]
 const FRUITS := {"a": "Apple", "b": "Bananas", "c": "Cherries", "k": "Kiwi",
 	"m": "Melon", "o": "Orange", "p": "Pineapple", "s": "Strawberry"}
@@ -37,6 +38,7 @@ class Beat:
 	var rows: PackedStringArray
 	var settings: Dictionary
 	var offset: int
+	var falling_popup_shown: bool
 
 class Prompt:
 	var x: float
@@ -154,6 +156,8 @@ func _build_beat(beat: Beat, grid: Array[String], stage: int) -> void:
 							platform.setup_elevator(top.x + 8.0, FLOOR_Y, record)
 						else:
 							platform.setup(symbol, top, record)
+						if symbol == "_":
+							platform.dropped_under_normal.connect(_on_falling_platform_drop.bind(beat))
 						_props.add_child(platform)
 						_platforms.append(platform)
 				"H":
@@ -271,19 +275,27 @@ func _tileset(stage: int) -> TileSet:
 	for y in span:
 		for x in span:
 			var coordinate := origin + Vector2i(x, y)
-			atlas.create_tile(coordinate)
-			var tile := atlas.get_tile_data(coordinate, 0)
-			tile.add_collision_polygon(0)
-			tile.set_collision_polygon_points(0, 0,
-				PackedVector2Array([Vector2(-8, -8), Vector2(8, -8),
-					Vector2(8, 8), Vector2(-8, 8)]))
+			_add_terrain_tile(atlas, coordinate)
+	if stage == 4:
+		_add_terrain_tile(atlas, GOLD_METAL_TILE)
 	return tiles
+
+
+func _add_terrain_tile(atlas: TileSetAtlasSource, coordinate: Vector2i) -> void:
+	atlas.create_tile(coordinate)
+	var tile := atlas.get_tile_data(coordinate, 0)
+	tile.add_collision_polygon(0)
+	tile.set_collision_polygon_points(0, 0,
+		PackedVector2Array([Vector2(-8, -8), Vector2(8, -8), Vector2(8, 8), Vector2(-8, 8)]))
+
 
 
 func _terrain_tile(grid: Array[String], cell: Vector2i, stage: int) -> Vector2i:
 	var origin: Vector2i = TERRAIN_ORIGIN[stage - 1]
 	if stage == 3:
 		return origin
+	if stage == 4 and cell.y < FLOOR_ROW:
+		return GOLD_METAL_TILE
 	var x := cell.x
 	var y := cell.y
 	var column := 1
@@ -465,6 +477,15 @@ func _on_fruit(body: Node2D, fruit: AnimatedSprite2D, sensor: Area2D, symbol: St
 			pip.hearts = pip.max_hearts
 			growth_collected.emit()
 			popup_requested.emit(_growth_popup)
+
+
+func _on_falling_platform_drop(beat: Beat) -> void:
+	if beat.falling_popup_shown:
+		return
+	beat.falling_popup_shown = true
+	for record: Dictionary in beat.settings.get("popups", []):
+		if record.get("event") == "first platform drops under Normal":
+			popup_requested.emit(str(record["text"]))
 
 
 func _on_hazard(body: Node2D) -> void:

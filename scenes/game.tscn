@@ -19,23 +19,6 @@ region_rect = Rect2(0, 0, 544, 334)
 
 [node name="HUD" type="CanvasLayer" parent="."]
 
-[node name="Status" type="Label" parent="HUD"]
-offset_left = 8.0
-offset_top = 5.0
-theme_override_constants/outline_size = 4
-theme_override_font_sizes/font_size = 12
-
-[node name="Prompt" type="Label" parent="HUD"]
-offset_left = 10.0
-offset_top = 218.0
-offset_right = 470.0
-offset_bottom = 258.0
-theme_override_constants/outline_size = 5
-theme_override_font_sizes/font_size = 14
-horizontal_alignment = 1
-vertical_alignment = 1
-autowrap_mode = 3
-
 [node name="Stats" type="Label" parent="HUD"]
 visible = false
 offset_left = 8.0

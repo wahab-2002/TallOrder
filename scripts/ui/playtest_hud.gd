@@ -15,6 +15,7 @@ var prompt: String
 var popup: String
 var flash: float
 var results: PackedStringArray
+var last_stage: bool
 
 
 func _ready() -> void:
@@ -45,7 +46,7 @@ func _draw() -> void:
 		_center("STAGE CLEAR", 81, 2, GOLD)
 		for index in results.size():
 			_center(results[index], 113 + index * 16)
-		_center("Z: PLAY AGAIN", 178)
+		_center("Z: PLAY AGAIN" if last_stage else "Z: NEXT STAGE", 178)
 
 
 func _banner(message: String, y: float) -> void:

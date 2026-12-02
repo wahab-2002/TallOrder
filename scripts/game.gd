@@ -32,8 +32,6 @@ var _drift: float
 
 @onready var _camera: Camera2D = $Camera2D
 @onready var _pattern: Sprite2D = $Backdrop/Pattern
-@onready var _status: Label = $HUD/Status
-@onready var _prompt: Label = $HUD/Prompt
 @onready var _stats: Label = $HUD/Stats
 
 
@@ -66,9 +64,7 @@ func _load_stage(number: int) -> void:
 	_stage.show_collision = _collision_debug
 	if _all_sizes:
 		_stage.pip.largest_size = 2
-	_hud.visible = true
-	_status.hide()
-	_prompt.hide()
+	_hud.last_stage = number == 4
 	_hud.score = 0
 	_hud.prompt = ""
 	_hud.popup = ""

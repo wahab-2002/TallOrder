@@ -1,5 +1,7 @@
 extends AnimatableBody2D
 
+signal dropped_under_normal
+
 const AnimationStrips := preload("res://scripts/animation_library.gd")
 const Pip := preload("res://scripts/player/pip.gd")
 const CHAIN := preload("res://assets/pixel_adventure_1/Traps/Platforms/Chain.png")
@@ -105,6 +107,8 @@ func _update_falling(delta: float) -> void:
 	_standing_time += delta
 	if pip.size_index == 2 or _standing_time >= 0.4:
 		drop()
+		if pip.size_index == 1:
+			dropped_under_normal.emit()
 
 
 func drop() -> void:
