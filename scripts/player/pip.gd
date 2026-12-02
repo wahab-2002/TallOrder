@@ -193,13 +193,13 @@ func _physics_process(delta: float) -> void:
 			velocity.y = clampf((fan_ceiling - position.y) / delta, -145.0, 0.0)
 			_can_double = true
 		elif size_index == 1 and velocity.y > 0.0:
-			# Scale both the fall velocity and gravity while inside the draft.
-			velocity.y = minf(velocity.y, (_fan_fall_speed + gravity * FALL_GRAVITY * delta * 0.25))
-			_fan_fall_speed = velocity.y
+			# Advance the fall clock at quarter speed as well as scaling the motion.
+			_fan_fall_speed += gravity * FALL_GRAVITY * delta * 0.25
+			velocity.y = _fan_fall_speed * 0.25
 		else:
 			_fan_fall_speed = 0.0
 	else:
-		_fan_fall_speed = maxf(0.0, velocity.y * 0.25)
+		_fan_fall_speed = maxf(0.0, velocity.y)
 	_update_fan_bob(delta, fan_ceiling != INF and size_index == 0)
 	fan_ceiling = INF
 
@@ -212,9 +212,7 @@ func _physics_process(delta: float) -> void:
 	global_position.x = clampf(global_position.x, left_bound + half_width, right_bound - half_width)
 	moved.emit(previous_feet, approach_y)
 	if is_on_floor() and _slamming:
-		_slamming = false
-		var box := body_dimensions()
-		slam_landed.emit(Rect2(global_position - Vector2(box.x / 2.0, box.y), box))
+		finish_slam()
 	_measure_jump()
 	_update_animation()
 
@@ -260,6 +258,11 @@ func stands_on(body: PhysicsBody2D) -> bool:
 
 func is_slamming() -> bool:
 	return _slamming
+
+
+func finish_slam() -> void:
+	_slamming = false
+	slam_landed.emit(body_rect())
 
 
 func launch(tiles: float) -> void:

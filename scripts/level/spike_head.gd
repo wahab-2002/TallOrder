@@ -32,7 +32,8 @@ func setup(center_x: float, beat_left: float, floor_y: float, record: Dictionary
 	_wave = record["mode"] == "wave"
 	if _wave:
 		_trigger_x = beat_left + float(record["wave_trigger_x"]) * 16.0
-		_wave_delay = (center_x - 8.0 - _trigger_x) / float(record["wave_speed_px_s"])
+		# The head drops as the advancing wave clears its footprint.
+		_wave_delay = (center_x + SIZE.x / 2.0 - _trigger_x) / float(record["wave_speed_px_s"])
 	else:
 		_trigger_range = 96.0 if str(record["trigger"]).ends_with("within 6 tiles") else INF
 	_art = AnimatedSprite2D.new()

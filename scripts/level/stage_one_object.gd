@@ -237,7 +237,10 @@ func _check_top_contact(player_box: Rect2, previous_feet: Vector2, approach_y: f
 		if kind == "T":
 			_art.play(&"bounce")
 			var heights := [4.0, 7.0, 3.0]
-			pip.launch(12.0 if pip.is_slamming() else heights[pip.size_index])
+			var slamming := pip.is_slamming()
+			if slamming:
+				pip.finish_slam()
+			pip.launch(12.0 if slamming else heights[pip.size_index])
 		elif kind == "U" and pip.size_index == 0:
 			pip.launch(5.0)
 			_show_popup()
