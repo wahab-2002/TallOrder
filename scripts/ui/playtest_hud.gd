@@ -4,9 +4,14 @@ const PixelText := preload("res://scripts/ui/pixel_text.gd")
 const FULL_HEART := preload("res://ui/heart_full.png")
 const EMPTY_HEART := preload("res://ui/heart_empty.png")
 const BAND := Color8(24, 22, 38, 210)
+const PIP_IDLE := preload("res://assets/pixel_adventure_1/Main Characters/Ninja Frog/Idle (32x32).png")
 const GOLD := Color8(255, 216, 60)
 
 var score: int
+var lives: int
+var continue_countdown := -1
+var final_score: int
+var final_results: PackedStringArray
 var hearts: int
 var max_hearts: int
 var size_index: int
@@ -53,6 +58,8 @@ func _draw() -> void:
 	for index in max_hearts:
 		var heart := FULL_HEART if index < hearts else EMPTY_HEART
 		draw_texture(heart, Vector2(463 - (max_hearts - index - 1) * 11, 7))
+	draw_texture_rect_region(PIP_IDLE, Rect2(420, 18, 24, 14), Rect2(4, 6, 24, 14))
+	PixelText.paint(self, "X%d" % lives, Vector2(450, 20))
 	for index in 3:
 		var x := 8 + 18 * index
 		var fill := GOLD if index == size_index else Color8(150, 146, 176) if index <= largest_size else BAND
@@ -78,7 +85,20 @@ func _draw() -> void:
 		_center("STAGE CLEAR", 81, 2, GOLD)
 		for index in results.size():
 			_center(results[index], 113 + index * 16)
-		_center("Z: PLAY AGAIN" if last_stage else "Z: NEXT STAGE", 178)
+		_center("Z: SCORECARD" if last_stage else "Z: NEXT STAGE", 178)
+	if continue_countdown >= 0:
+		draw_rect(Rect2(0, 0, 480, 270), BAND)
+		_center("GAME OVER", 46, 4, Color8(241, 98, 76))
+		_center("CONTINUE?", 128, 2)
+		_center(str(continue_countdown), 156, 4, GOLD)
+		_center("Z: CONTINUE", 232)
+	if not final_results.is_empty():
+		draw_rect(Rect2(0, 0, 480, 270), Color8(24, 22, 38))
+		_center("FINAL SCORE", 12, 2)
+		_center("%06d" % final_score, 38, 4, GOLD)
+		for index in final_results.size():
+			_center(final_results[index], 106 + index * 15)
+		_center("Z: PLAY AGAIN", 244)
 
 
 func _banner(message: String, y: float) -> void:

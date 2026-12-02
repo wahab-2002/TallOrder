@@ -6,6 +6,7 @@ signal hit(cause: String)
 signal died(cause: String)
 signal size_changed(new_size: int)
 signal no_room
+signal life_lost(cause: String)
 
 const AnimationStrips := preload("res://scripts/animation_library.gd")
 const DUST := preload("res://assets/pixel_adventure_1/Other/Dust Particle.png")
@@ -25,6 +26,7 @@ const WALL_KICK_DISTANCE := 48.0
 var size_index: int = 0
 var largest_size: int = 0
 var hearts: int = 3
+var game_over: bool
 var speed_time: float
 var shield_time: float
 var mega_time: float
@@ -109,7 +111,20 @@ func hurt(cause: String = "spikes") -> void:
 func _respawn(cause: String) -> void:
 	died.emit(cause)
 	if hearts <= 0:
+		life_lost.emit(cause)
+		if game_over:
+			return
 		hearts = max_hearts
+	_restore_checkpoint()
+
+
+func continue_from_checkpoint() -> void:
+	game_over = false
+	hearts = max_hearts
+	_restore_checkpoint()
+
+
+func _restore_checkpoint() -> void:
 	if _size_tween:
 		_size_tween.kill()
 	mega_time = 0.0
@@ -133,7 +148,15 @@ func _respawn(cause: String) -> void:
 	_switch_cooldown = 0.0
 	_feedback_time = 0.0
 	_invulnerable = 1.2
-	_sprite.play(&"Hit")
+	_sprite.play(&"Idle")
+	var effect := AnimatedSprite2D.new()
+	effect.sprite_frames = SpriteFrames.new()
+	AnimationStrips.add_strip(effect.sprite_frames, &"appear", "Main Characters/Appearing (96x96).png",
+		Vector2i(96, 96), false)
+	effect.position.y = -body_dimensions().y * 0.5
+	add_child(effect)
+	effect.play(&"appear")
+	effect.animation_finished.connect(effect.queue_free, CONNECT_ONE_SHOT)
 
 
 func _physics_process(delta: float) -> void:

@@ -22,6 +22,15 @@ var _next_extra_life := 20000
 var _lives := 3
 var _best_combo: int
 var _defeats: int
+var _continues: int
+var _continue_left: float
+var _game_over: bool
+var _run_ended: bool
+var _past_seconds: float
+var _past_deaths: int
+var _past_fruit: int
+var _past_fruit_total: int
+var _biggest_size: int
 var _all_sizes: bool
 var _collision_debug: bool
 var _stats_debug: bool
@@ -55,6 +64,14 @@ func _load_stage(number: int, advancing := false) -> void:
 		next.queue_free()
 		return
 	if is_instance_valid(_stage):
+		if advancing:
+			next.pip.max_hearts = _stage.pip.max_hearts
+			next.pip.hearts = _stage.pip.hearts
+			_past_seconds += _log.seconds
+			_past_deaths += _log.deaths
+			_past_fruit += _fruit
+			_past_fruit_total += _stage.fruit_total
+		_log.finish()
 		remove_child(_stage)
 		_stage.queue_free()
 	get_tree().paused = false
@@ -80,6 +97,17 @@ func _load_stage(number: int, advancing := false) -> void:
 		_lives = 3
 		_best_combo = 0
 		_defeats = 0
+		_continues = 0
+		_past_seconds = 0.0
+		_past_deaths = 0
+		_past_fruit = 0
+		_past_fruit_total = 0
+		_biggest_size = 0
+	_biggest_size = maxi(_biggest_size, _stage.pip.size_index)
+	_game_over = false
+	_run_ended = false
+	_hud.continue_countdown = -1
+	_hud.final_results.clear()
 	_hud.prompt = ""
 	_hud.popup = ""
 	_hud.results.clear()
@@ -98,6 +126,7 @@ func _load_stage(number: int, advancing := false) -> void:
 	_stage.stage_cleared.connect(_on_stage_clear)
 	_stage.pip.hit.connect(_on_hit)
 	_stage.pip.died.connect(_record.bind("death"))
+	_stage.pip.life_lost.connect(_on_life_lost)
 	_stage.pip.size_changed.connect(_on_size_changed)
 	_stage.pip.moved.connect(_on_move)
 	_stage.pip.playtest_feedback = true
@@ -128,7 +157,9 @@ func _record(detail: String, event: String) -> void:
 
 
 func _on_size_changed(size_index: int) -> void:
-	_record("Mega" if _stage.pip.mega_time > 0.0 else Pip.SIZE_NAMES[size_index], "size_change")
+	var mega := _stage.pip.mega_time > 0.0
+	_biggest_size = maxi(_biggest_size, 3 if mega else size_index)
+	_record("Mega" if mega else Pip.SIZE_NAMES[size_index], "size_change")
 
 
 func _score_value(points: int) -> int:
@@ -165,6 +196,57 @@ func _award_life(reason: String) -> void:
 func _on_hit(cause: String) -> void:
 	_combo = 0
 	_record(cause, "hit")
+
+
+func _on_life_lost(cause: String) -> void:
+	_lives -= 1
+	_record("%s, %d remaining" % [cause, _lives], "life_lost")
+	if _lives > 0:
+		return
+	_game_over = true
+	_stage.pip.game_over = true
+	_continue_left = 9.0
+	_hud.continue_countdown = 9
+	get_tree().paused = true
+	_record("", "game_over")
+	_update_hud()
+
+
+func _continue_run() -> void:
+	_record("", "continue")
+	_continues += 1
+	_game_over = false
+	_hud.continue_countdown = -1
+	_hud.popup = ""
+	_hud.score = maxi(0, _hud.score - 5000)
+	_lives = 3
+	_stage.pip.continue_from_checkpoint()
+	get_tree().paused = false
+	_update_hud()
+
+
+func _finish_run() -> void:
+	_run_ended = true
+	_game_over = false
+	_hud.continue_countdown = -1
+	_hud.final_score = _hud.score
+	var rank := "S" if _hud.score >= 110000 else (
+		"A" if _hud.score >= 85000 else ("B" if _hud.score >= 60000 else "C"))
+	var elapsed := int(_past_seconds + _log.seconds)
+	var fruit_percent := roundi(100.0 * (_past_fruit + _fruit) /
+		maxi(1, _past_fruit_total + _stage.fruit_total))
+	_hud.final_results = PackedStringArray([
+		"TIME %02d:%02d" % [elapsed / 60, elapsed % 60],
+		"DEATHS %d" % (_past_deaths + _log.deaths),
+		"CONTINUES %d" % _continues,
+		"FRUIT %d PER CENT" % fruit_percent,
+		"ENEMIES %d" % _defeats,
+		"BEST COMBO X%d" % _best_combo,
+		"BIGGEST %s" % ("MEGA" if _biggest_size == 3 else Pip.SIZE_NAMES[_biggest_size].to_upper()),
+		"RANK %s" % rank,
+	])
+	_log.finish()
+	_update_hud()
 
 
 func _show_popup(message: String) -> void:
@@ -210,6 +292,13 @@ func _on_slam(_landing_rectangle: Rect2) -> void:
 
 
 func _process(delta: float) -> void:
+	if _game_over:
+		_continue_left = maxf(0.0, _continue_left - delta)
+		_hud.continue_countdown = ceili(_continue_left)
+		if _continue_left == 0.0:
+			_finish_run()
+		_hud.queue_redraw()
+		return
 	if _freeze > 0.0:
 		_freeze = maxf(0.0, _freeze - delta)
 		_hud.flash = clampf((_freeze - 0.78) / 0.22, 0.0, 1.0)
@@ -285,6 +374,7 @@ func _update_view(delta: float) -> void:
 
 func _update_hud() -> void:
 	var pip := _stage.pip
+	_hud.lives = _lives
 	_hud.hearts = pip.hearts
 	_hud.max_hearts = pip.max_hearts
 	_hud.size_index = pip.size_index
@@ -298,10 +388,20 @@ func _unhandled_input(event: InputEvent) -> void:
 		_load_stage(1)
 		get_viewport().set_input_as_handled()
 		return
+	if _game_over or _run_ended:
+		if event.is_action_pressed(&"jump"):
+			if _game_over:
+				_continue_run()
+			else:
+				_all_sizes = false
+				_load_stage(1)
+			get_viewport().set_input_as_handled()
+		return
 	if _cleared and event.is_action_pressed(&"jump"):
 		if _stage_number == 4:
-			_all_sizes = false
-		_load_stage(_stage_number % 4 + 1, _stage_number < 4)
+			_finish_run()
+		else:
+			_load_stage(_stage_number + 1, true)
 		get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed(&"pause") and not _finishing and _freeze == 0.0:
