@@ -7,6 +7,7 @@ signal points_earned(points: int)
 signal popup_requested(text: String)
 signal growth_collected
 
+const SpikeHead := preload("res://scripts/level/spike_head.gd")
 const RideablePlatform := preload("res://scripts/level/rideable_platform.gd")
 const StageOneObject := preload("res://scripts/level/stage_one_object.gd")
 const STAGE_ONE_OBJECTS := ["F", "A", "S", "O", "X", "1", "2", "3", "T", "M", "U"]
@@ -26,9 +27,6 @@ const TERRAIN_ORIGIN := [Vector2i(6, 0), Vector2i(6, 4), Vector2i(12, 5), Vector
 const FRUITS := {"a": "Apple", "b": "Bananas", "c": "Cherries", "k": "Kiwi",
 	"m": "Melon", "o": "Orange", "p": "Pineapple", "s": "Strawberry"}
 const PLACEHOLDER_SIZES := {
-	"F": Vector2(24, 8), "T": Vector2(28, 28), "A": Vector2(18, 18),
-	"S": Vector2(38, 38), "O": Vector2(28, 28),
-	"H": Vector2(54, 52),
 	"M": Vector2(32, 32), "P": Vector2(44, 42), "R": Vector2(52, 34),
 	"U": Vector2(88, 52), "K": Vector2(114, 102),
 }
@@ -51,6 +49,7 @@ var show_collision: bool
 var fruit_total: int
 var beat_ends: Array[float]
 var beat_ids: Array[String]
+var _spike_heads: Array[SpikeHead]
 var _platforms: Array[RideablePlatform]
 var _objects: Array[StageOneObject]
 var _stage_number: int
@@ -125,6 +124,9 @@ func load_stage(number: int) -> bool:
 	var half_width: float = Pip.BOXES[_start_size].x / 2.0
 	_spawn.x = clampf(_spawn.x, half_width, bounds.end.x - half_width)
 	pip.place(_spawn, _start_size)
+	for spike_head: SpikeHead in _spike_heads:
+		spike_head.pip = pip
+		pip.died.connect(spike_head.reset)
 	for platform: RideablePlatform in _platforms:
 		platform.pip = pip
 	for object: StageOneObject in _objects:
@@ -154,6 +156,12 @@ func _build_beat(beat: Beat, grid: Array[String], stage: int) -> void:
 							platform.setup(symbol, top, record)
 						_props.add_child(platform)
 						_platforms.append(platform)
+				"H":
+					var spike_head := SpikeHead.new()
+					spike_head.setup(top.x + 8.0, beat.offset * TILE, FLOOR_Y,
+						_object_record(beat, symbol, col, row))
+					_props.add_child(spike_head)
+					_spike_heads.append(spike_head)
 				"X":
 					_build_stage_one_object(symbol, top, beat, col, row)
 				"=", "B", "D":
@@ -182,7 +190,7 @@ func _build_beat(beat: Beat, grid: Array[String], stage: int) -> void:
 					elif symbol in STAGE_ONE_OBJECTS and (stage == 1 or symbol not in ["M", "U"]):
 						_build_stage_one_object(symbol, top, beat, col, row)
 					elif PLACEHOLDER_SIZES.has(symbol):
-						_build_placeholder(symbol, top, beat, col, row)
+						_build_placeholder(symbol, top)
 	for record: Dictionary in beat.settings.get("prompts", []):
 		var prompt := Prompt.new()
 		prompt.x = (beat.offset + int(record["x"])) * TILE + 8
@@ -457,21 +465,9 @@ func _on_hazard(body: Node2D) -> void:
 		pip.hurt.call_deferred()
 
 
-func _build_placeholder(symbol: String, top: Vector2, beat: Beat, col: int, row: int) -> void:
+func _build_placeholder(symbol: String, top: Vector2) -> void:
 	var dimensions: Vector2 = PLACEHOLDER_SIZES[symbol]
-	var record := _object_record(beat, symbol, col, row)
 	var origin := top + Vector2(8 - dimensions.x / 2.0, 16 - dimensions.y)
-	match symbol:
-		"A", "S", "O":
-			var center := top + Vector2(8, 8)
-			if record.has("center_height_px_above_floor"):
-				center.y = FLOOR_Y - float(record["center_height_px_above_floor"])
-			if symbol == "O":
-				center.y += float(record.get("chain_tiles", 0)) * TILE
-			origin = center - dimensions / 2.0
-		"H":
-			origin.y = FLOOR_Y - float(record.get("bottom_px_above_floor",
-				FLOOR_Y - top.y - TILE)) - dimensions.y
 	var box := ColorRect.new()
 	box.position = origin
 	box.size = dimensions
