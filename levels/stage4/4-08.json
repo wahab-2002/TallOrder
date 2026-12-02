@@ -5,10 +5,17 @@
   "width": 40,
   "height": 40,
   "floor_row": 35,
-  "notes": "The third Melon gives MEGA (4x, 12 s). Smash the 8-tall corridor for double points.",
+  "notes": "The third Melon gives MEGA (4x, 12 s). Drop through the three-tile entry shaft, then smash the 8-tall corridor for double points.",
+  "fruit_pickups": [
+    {
+      "x": 2,
+      "row": 33,
+      "width_px": 80
+    }
+  ],
   "popups": [
     {
-      "x": 1,
+      "x": 2,
       "row": 33,
       "text": "MEGA!",
       "event": "Melon collected"

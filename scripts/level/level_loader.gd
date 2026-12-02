@@ -196,7 +196,8 @@ func _build_beat(beat: Beat, grid: Array[String], stage: int) -> void:
 					_sensor(top + visible.get_center(), visible.size).body_entered.connect(_on_hazard)
 				_:
 					if FRUITS.has(symbol):
-						_build_fruit(symbol, top + Vector2(8, 8))
+						var pickup := _cell_record(beat, "fruit_pickups", col, row)
+						_build_fruit(symbol, top + Vector2(8, 8), float(pickup.get("width_px", 16)))
 						fruit_total += 1
 						if symbol == "m":
 							_growth_popup = str(_cell_record(beat, "popups", col, row)["text"])
@@ -523,12 +524,12 @@ func _on_trophy_finished() -> void:
 	stage_cleared.emit()
 
 
-func _build_fruit(symbol: String, center: Vector2) -> void:
+func _build_fruit(symbol: String, center: Vector2, pickup_width := 16.0) -> void:
 	var directory := "Items/Fruits/"
 	var fruit := _animated(symbol, center, Vector2i(32, 32), {
 		"idle": [directory + str(FRUITS[symbol]) + ".png", true],
 		"collected": [directory + "Collected.png", false]})
-	var sensor := _sensor(center, Vector2(16, 16))
+	var sensor := _sensor(center, Vector2(pickup_width, 16))
 	sensor.body_entered.connect(_on_fruit.bind(fruit, sensor, symbol))
 
 
