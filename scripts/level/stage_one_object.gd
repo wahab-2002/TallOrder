@@ -9,6 +9,7 @@ const Pip := preload("res://scripts/player/pip.gd")
 
 var kind: String
 var pip: Pip
+var turtle_awake: bool
 var _art: AnimatedSprite2D
 var _box: StaticBody2D
 var _hitbox: Rect2
@@ -194,7 +195,9 @@ func _hitbox_at_position() -> Rect2:
 func _check_top_contact(player_box: Rect2, previous_feet: Vector2, approach_y: float) -> void:
 	var target := _hitbox_at_position()
 	var aligned := player_box.end.x > target.position.x and player_box.position.x < target.end.x
-	if aligned and approach_y >= 0.0 and previous_feet.y <= target.position.y + 1.0 			and pip.position.y >= target.position.y:
+	var stomp_limit := target.position.y + (1.0 if kind == "T" else target.size.y * 0.5)
+	if aligned and approach_y > 0.0 and previous_feet.y <= stomp_limit \
+			and pip.position.y >= target.position.y:
 		pip.position.y = target.position.y
 		if kind == "T":
 			_art.play(&"bounce")
@@ -210,7 +213,13 @@ func _check_top_contact(player_box: Rect2, previous_feet: Vector2, approach_y: f
 			_art.play(&"hit")
 			_art.animation_finished.connect(queue_free, CONNECT_ONE_SHOT)
 	elif kind != "T" and player_box.intersects(target):
-		pip.hurt("mushroom" if kind == "M" else "turtle")
+		if kind == "U" and not turtle_awake:
+			var half_width := player_box.size.x * 0.5
+			pip.position.x = (target.position.x - half_width if previous_feet.x < position.x
+				else target.end.x + half_width)
+			pip.velocity.x = 0.0
+		else:
+			pip.hurt("mushroom" if kind == "M" else "turtle")
 
 
 func _check_box(previous_feet: Vector2, approach_y: float) -> void:
