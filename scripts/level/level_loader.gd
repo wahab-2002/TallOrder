@@ -9,7 +9,7 @@ signal growth_collected
 
 const RideablePlatform := preload("res://scripts/level/rideable_platform.gd")
 const StageOneObject := preload("res://scripts/level/stage_one_object.gd")
-const STAGE_ONE_OBJECTS := ["F", "A", "S", "O", "X", "1", "T", "M", "U"]
+const STAGE_ONE_OBJECTS := ["F", "A", "S", "O", "X", "1", "2", "3", "T", "M", "U"]
 const FRUIT_POINTS := {"a": 100, "c": 200, "s": 300, "o": 500, "p": 1000, "m": 5000}
 
 const AnimationStrips := preload("res://scripts/animation_library.gd")
@@ -26,7 +26,6 @@ const TERRAIN_ORIGIN := [Vector2i(6, 0), Vector2i(6, 4), Vector2i(12, 5), Vector
 const FRUITS := {"a": "Apple", "b": "Bananas", "c": "Cherries", "k": "Kiwi",
 	"m": "Melon", "o": "Orange", "p": "Pineapple", "s": "Strawberry"}
 const PLACEHOLDER_SIZES := {
-	"1": Vector2(28, 24), "2": Vector2(28, 24), "3": Vector2(28, 24),
 	"F": Vector2(24, 8), "T": Vector2(28, 28), "A": Vector2(18, 18),
 	"S": Vector2(38, 38), "O": Vector2(28, 28),
 	"E": Vector2(42, 42), "H": Vector2(54, 52),
@@ -190,7 +189,7 @@ func _build_stage_one_object(symbol: String, top: Vector2, beat: Beat, col: int,
 	match symbol:
 		"F": key = "fans"
 		"M", "U": key = "enemies"
-		"1": key = "boxes"
+		"1", "2", "3": key = "boxes"
 	var record := _cell_record(beat, key, col, row)
 	var popup := _cell_record(beat, "popups", col, row)
 	var center := top + Vector2(8, 0 if symbol == "X" else (8 if symbol in ["A", "S", "O", "F"] else 16))
@@ -211,15 +210,19 @@ func _build_stage_one_object(symbol: String, top: Vector2, beat: Beat, col: int,
 		object.set_draft_edges((beat.offset + left) * TILE, (beat.offset + right) * TILE)
 	object.points_earned.connect(points_earned.emit)
 	object.popup_requested.connect(popup_requested.emit)
-	object.fruit_released.connect(_spawn_apple)
+	object.fruit_released.connect(_spawn_box_fruit)
 	_props.add_child(object)
 	_objects.append(object)
-	if symbol == "1":
-		fruit_total += int(str(record["drop"]).get_slice(" x", 1))
+	if key == "boxes":
+		var drop := str(record["drop"])
+		fruit_total += int(drop.get_slice(" x", 1)) if drop.contains(" x") else 1
 
 
-func _spawn_apple(center: Vector2) -> void:
-	_build_fruit("a", center)
+func _spawn_box_fruit(kind: String, center: Vector2) -> void:
+	for symbol: String in FRUITS:
+		if str(FRUITS[symbol]).to_lower() == kind:
+			_build_fruit(symbol, center)
+			return
 
 
 func _check_objects(previous_feet: Vector2, approach_y: float) -> void:

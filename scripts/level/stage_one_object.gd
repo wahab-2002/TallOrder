@@ -1,7 +1,7 @@
 extends Node2D
 
 signal points_earned(points: int)
-signal fruit_released(center: Vector2)
+signal fruit_released(fruit: String, center: Vector2)
 signal popup_requested(text: String)
 
 const AnimationStrips := preload("res://scripts/animation_library.gd")
@@ -27,6 +27,8 @@ var _return_in: float
 var _used: bool
 var _popup: String
 var _drops: int
+var _drop_kind: String
+var _box_hits: int
 var _fire_off: float
 var _fire_on: float
 var _fire_warning: float
@@ -78,9 +80,13 @@ func setup(symbol: String, center: Vector2, record: Dictionary, popup: String) -
 			_arc = deg_to_rad(float(record["arc_deg"])) * 0.5
 			_period = float(record["period_s"])
 			position.y += _distance
-		"1":
-			_sprite("Items/Boxes/Box1/Idle.png", Vector2i(28, 24), Vector2(0, -12))
-			_add_clip(&"break", "Items/Boxes/Box1/Break.png", Vector2i(28, 24), false)
+		"1", "2", "3":
+			var directory := "Items/Boxes/Box%s/" % kind
+			_sprite(directory + "Idle.png", Vector2i(28, 24), Vector2(0, -12))
+			_add_clip(&"hit", directory + "Hit (28x24).png", Vector2i(28, 24), false)
+			_add_clip(&"break", directory + "Break.png", Vector2i(28, 24), false)
+			_art.animation_finished.connect(_finish_box_animation)
+			_box_hits = int(kind)
 			_box = StaticBody2D.new()
 			_box.collision_mask = 0
 			var collider := CollisionShape2D.new()
@@ -90,7 +96,9 @@ func setup(symbol: String, center: Vector2, record: Dictionary, popup: String) -
 			collider.position.y = -12.0
 			_box.add_child(collider)
 			add_child(_box)
-			_drops = int(str(record["drop"]).get_slice(" x", 1))
+			var drop := str(record["drop"])
+			_drop_kind = drop.get_slice(" x", 0)
+			_drops = int(drop.get_slice(" x", 1)) if drop.contains(" x") else 1
 		"T":
 			_sprite("Traps/Trampoline/Idle.png", Vector2i(28, 28), Vector2(0, -14))
 			_add_clip(&"bounce", "Traps/Trampoline/Jump (28x28).png", Vector2i(28, 28), false)
@@ -211,7 +219,7 @@ func check_player(previous_feet: Vector2, approach_y: float) -> void:
 				pip.hurt("saw" if kind == "S" else "spiked_ball")
 		"T", "M", "U":
 			_check_top_contact(player_box, previous_feet, approach_y)
-		"1":
+		"1", "2", "3":
 			_check_box(previous_feet, approach_y)
 
 
@@ -259,14 +267,30 @@ func _check_box(previous_feet: Vector2, approach_y: float) -> void:
 					approach_y > 0.0 and previous_feet.y < position.y - 24.5):
 				_show_popup()
 		elif pip.size_index == 2 or (absf(impact.get_normal().y) > 0.5 and absf(approach_y) > 20.0):
-			_used = true
-			_box.queue_free()
-			_art.play(&"break")
-			_art.animation_finished.connect(queue_free, CONNECT_ONE_SHOT)
-			points_earned.emit(50)
-			for index_in_drop in _drops:
-				fruit_released.emit(position + Vector2((index_in_drop - (_drops - 1) * 0.5) * 18.0, -36))
+			_box_hits -= 1
+			if _box_hits <= 0 or pip.size_index >= 2:
+				break_box()
+			else:
+				_art.play(&"hit")
 		break
+
+
+func _finish_box_animation() -> void:
+	if _used:
+		queue_free()
+	else:
+		_art.play(&"idle")
+
+
+func break_box() -> void:
+	if _used:
+		return
+	_used = true
+	_box.queue_free()
+	_art.play(&"break")
+	points_earned.emit(50)
+	for index in _drops:
+		fruit_released.emit(_drop_kind, position + Vector2((index - (_drops - 1) * 0.5) * 18.0, -36))
 
 
 func _show_popup() -> void:
