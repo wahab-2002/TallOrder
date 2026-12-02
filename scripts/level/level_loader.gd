@@ -147,8 +147,9 @@ func _build_beat(beat: Beat, grid: Array[String], stage: int) -> void:
 				"^", "v":
 					var spike := _sprite(SPIKE, top + Vector2(8, 8))
 					spike.flip_v = symbol == "v"
-					_sensor(spike.position + Vector2(0, -3 if spike.flip_v else 3),
-						Vector2(14, 10)).body_entered.connect(_on_hazard)
+					# The opaque pixels occupy [0, 15) by [9, 16) in the source tile.
+					var visible := Rect2(0, 0 if spike.flip_v else 9, 15, 7).grow(-2)
+					_sensor(top + visible.get_center(), visible.size).body_entered.connect(_on_hazard)
 				_:
 					if FRUITS.has(symbol):
 						_build_fruit(symbol, top + Vector2(8, 8))
