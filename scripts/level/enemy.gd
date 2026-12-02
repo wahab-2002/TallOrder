@@ -33,7 +33,6 @@ var _stun_time: float
 var _charge_range: float
 var _rock_vertical: float
 var _split_kick: float
-var split_parent: Node2D
 
 signal popup_requested(message: String)
 
@@ -147,8 +146,10 @@ func check_player(previous_feet: Vector2, approach_y: float) -> void:
 		var direct_slam := pip.is_slamming()
 		pip.position.y = target.position.y
 		if direct_slam and can_defeat:
-			defeat("slam")
+			pip.slam_target = self
 			pip.finish_slam()
+			pip.slam_target = null
+			defeat("slam")
 		else:
 			pip.launch(5.0 if not can_defeat and kind == "turtle" else 2.5)
 			if can_defeat:

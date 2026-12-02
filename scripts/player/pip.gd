@@ -52,6 +52,7 @@ var _can_double: bool
 var _jump_cut_speed: float
 var _slamming: bool
 var slam_passed_floor: bool
+var slam_target: Node2D
 var _kick_remaining: float
 var _kick_direction: float
 var _last_wall: float

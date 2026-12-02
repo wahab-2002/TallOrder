@@ -6,6 +6,7 @@ signal stage_cleared
 signal points_earned(points: int)
 signal popup_requested(text: String)
 signal growth_collected
+signal enemy_defeated(kind: String, method: String, points: int, location: Vector2)
 
 const Enemy := preload("res://scripts/level/enemy.gd")
 const SpikeHead := preload("res://scripts/level/spike_head.gd")
@@ -274,16 +275,15 @@ func _add_enemy(index: int, record: Dictionary, feet: Vector2, popup := "") -> E
 	return enemy
 
 
-func _on_enemy_defeated(node: Node2D, _method: String) -> void:
+func _on_enemy_defeated(node: Node2D, method: String) -> void:
 	var enemy := node as Enemy
-	points_earned.emit(int(Enemy.POINTS[enemy.kind]))
+	enemy_defeated.emit(enemy.kind, method, int(Enemy.POINTS[enemy.kind]), enemy.bounds().position)
 	if enemy.kind in ["rock1", "rock2"]:
 		var next := "rock%d" % (int(enemy.kind.right(1)) + 1)
 		for direction in [-1.0, 1.0]:
 			var child := _add_enemy(enemy.root_index,
 				{"type": next, "facing": "left" if direction < 0.0 else "right"},
 				enemy.position + Vector2(direction * 2.0, -1.0))
-			child.split_parent = enemy
 			child.pop_out()
 	if _gates.has(enemy.beat_id):
 		for member: Enemy in _enemies:
@@ -439,7 +439,7 @@ func _on_slam(player: Rect2) -> void:
 		Vector2(player.size.x + 6 * TILE, 5 * TILE))
 	for enemy: Enemy in _enemies.duplicate():
 		if enemy.enemy_class < 2 and shockwave.has_point(enemy.position) \
-				and (enemy.split_parent == null or not enemy.split_parent.bounds().intersects(player.grow(1.0))):
+				and enemy != pip.slam_target:
 			enemy.defeat("shockwave")
 	for object: StageOneObject in _objects:
 		if is_instance_valid(object) and object.kind in ["1", "2", "3"] \

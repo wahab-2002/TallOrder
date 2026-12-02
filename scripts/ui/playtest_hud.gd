@@ -17,6 +17,31 @@ var flash: float
 var results: PackedStringArray
 var last_stage: bool
 
+class ScorePopup:
+	var location: Vector2
+	var combo: int
+	var points: int
+	var elapsed: float
+
+var score_popups: Array[ScorePopup]
+var _world_to_canvas: Transform2D
+
+
+func show_defeat(location: Vector2, combo: int, points: int) -> void:
+	var item := ScorePopup.new()
+	item.location = location
+	item.combo = combo
+	item.points = points
+	score_popups.append(item)
+
+
+func update_combos(delta: float, world_to_canvas: Transform2D) -> void:
+	_world_to_canvas = world_to_canvas
+	for item: ScorePopup in score_popups.duplicate():
+		item.elapsed += delta
+		if item.elapsed >= 0.6:
+			score_popups.erase(item)
+
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -36,6 +61,13 @@ func _draw() -> void:
 			1, Color8(58, 45, 59) if index <= largest_size else Color8(150, 146, 176))
 	if not prompt.is_empty():
 		_banner(prompt, 236)
+	for item: ScorePopup in score_popups:
+		var origin := _world_to_canvas * item.location - Vector2(0, item.elapsed * 20.0)
+		var opacity := 1.0 - item.elapsed / 0.6
+		PixelText.paint(self, str(item.points), origin - Vector2(0, 24), 1,
+			Color(Color.WHITE, opacity))
+		PixelText.paint(self, "X%d!" % item.combo, origin - Vector2(0, 12), 1,
+			Color(GOLD, opacity))
 	if flash > 0.0:
 		draw_rect(Rect2(0, 0, 480, 270), Color(1, 1, 1, flash))
 	if not popup.is_empty():

@@ -16,6 +16,12 @@ var _freeze: float
 var _popup_time: float
 var _stage: LevelLoader
 var _fruit: int
+var _combo: int
+var _combo_idle: float
+var _next_extra_life := 20000
+var _lives := 3
+var _best_combo: int
+var _defeats: int
 var _all_sizes: bool
 var _collision_debug: bool
 var _stats_debug: bool
@@ -41,7 +47,7 @@ func _ready() -> void:
 	_load_stage(1)
 
 
-func _load_stage(number: int) -> void:
+func _load_stage(number: int, advancing := false) -> void:
 	var next := LevelLoader.new()
 	next.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(next)
@@ -65,7 +71,15 @@ func _load_stage(number: int) -> void:
 	if _all_sizes:
 		_stage.pip.largest_size = 2
 	_hud.last_stage = number == 4
-	_hud.score = 0
+	_combo = 0
+	_combo_idle = 0.0
+	_hud.score_popups.clear()
+	if not advancing:
+		_hud.score = 0
+		_next_extra_life = 20000
+		_lives = 3
+		_best_combo = 0
+		_defeats = 0
 	_hud.prompt = ""
 	_hud.popup = ""
 	_hud.results.clear()
@@ -77,11 +91,12 @@ func _load_stage(number: int) -> void:
 	_log = PlaytestLog.new()
 	_log.start(_stage.beat_ids)
 	_stage.points_earned.connect(_add_score)
+	_stage.enemy_defeated.connect(_on_enemy_defeated)
 	_stage.popup_requested.connect(_show_popup)
 	_stage.growth_collected.connect(_on_growth)
 	_stage.stage_finishing.connect(_on_stage_finishing)
 	_stage.stage_cleared.connect(_on_stage_clear)
-	_stage.pip.hit.connect(_record.bind("hit"))
+	_stage.pip.hit.connect(_on_hit)
 	_stage.pip.died.connect(_record.bind("death"))
 	_stage.pip.size_changed.connect(_on_size_changed)
 	_stage.pip.moved.connect(_on_move)
@@ -98,6 +113,9 @@ func _load_stage(number: int) -> void:
 func _physics_process(delta: float) -> void:
 	if _log != null and not get_tree().paused and not _finishing:
 		_log.advance(delta)
+		_combo_idle += delta
+		if _stage.pip.is_on_floor() and _combo_idle >= 1.0:
+			_combo = 0
 
 
 func _on_move(_previous_feet: Vector2, _approach_y: float) -> void:
@@ -113,8 +131,40 @@ func _on_size_changed(size_index: int) -> void:
 	_record("Mega" if _stage.pip.mega_time > 0.0 else Pip.SIZE_NAMES[size_index], "size_change")
 
 
+func _score_value(points: int) -> int:
+	return points * (2 if _stage.pip.mega_time > 0.0 else 1)
+
+
 func _add_score(points: int) -> void:
-	_hud.score += points * (2 if _stage.pip.mega_time > 0.0 else 1)
+	_hud.score += _score_value(points)
+	while _hud.score >= _next_extra_life:
+		_next_extra_life += 40000
+		_award_life("score")
+
+
+func _on_enemy_defeated(kind: String, method: String, points: int, location: Vector2) -> void:
+	var previous := _combo
+	_combo = mini(8, _combo + 1)
+	_combo_idle = 0.0
+	_defeats += 1
+	_best_combo = maxi(_best_combo, _combo)
+	var earned := points * _combo
+	_add_score(earned)
+	_hud.show_defeat(location, _combo, _score_value(earned))
+	_record("%s x%d" % [kind, _combo], "stomp" if method == "stomp" else method)
+	if _combo == 8 and previous < 8:
+		_award_life("combo")
+
+
+func _award_life(reason: String) -> void:
+	_lives += 1
+	_record(reason, "1up")
+	_show_popup("1UP!")
+
+
+func _on_hit(cause: String) -> void:
+	_combo = 0
+	_record(cause, "hit")
 
 
 func _show_popup(message: String) -> void:
@@ -168,6 +218,7 @@ func _process(delta: float) -> void:
 			get_tree().paused = false
 	if not get_tree().paused and is_instance_valid(_stage):
 		_update_view(delta)
+		_hud.update_combos(delta, _stage.get_global_transform_with_canvas())
 		if _log != null:
 			_popup_time = maxf(0.0, _popup_time - delta)
 			if _popup_time == 0.0:
@@ -177,6 +228,7 @@ func _process(delta: float) -> void:
 
 func _on_respawn_camera(_cause: String) -> void:
 	_reset_camera = true
+	_combo = 0
 
 
 func _update_view(delta: float) -> void:
@@ -249,7 +301,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _cleared and event.is_action_pressed(&"jump"):
 		if _stage_number == 4:
 			_all_sizes = false
-		_load_stage(_stage_number % 4 + 1)
+		_load_stage(_stage_number % 4 + 1, _stage_number < 4)
 		get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed(&"pause") and not _finishing and _freeze == 0.0:
