@@ -7,6 +7,7 @@ signal points_earned(points: int)
 signal popup_requested(text: String)
 signal growth_collected
 
+const RideablePlatform := preload("res://scripts/level/rideable_platform.gd")
 const StageOneObject := preload("res://scripts/level/stage_one_object.gd")
 const STAGE_ONE_OBJECTS := ["F", "A", "S", "O", "1", "T", "M", "U"]
 const FRUIT_POINTS := {"a": 100, "c": 200, "s": 300, "o": 500, "p": 1000, "m": 5000}
@@ -29,7 +30,6 @@ const PLACEHOLDER_SIZES := {
 	"F": Vector2(24, 8), "T": Vector2(28, 28), "A": Vector2(18, 18),
 	"X": Vector2(16, 32), "S": Vector2(38, 38), "O": Vector2(28, 28),
 	"E": Vector2(42, 42), "H": Vector2(54, 52),
-	"_": Vector2(32, 10), "L": Vector2(32, 8),
 	"M": Vector2(32, 32), "P": Vector2(44, 42), "R": Vector2(52, 34),
 	"U": Vector2(88, 52), "K": Vector2(114, 102),
 }
@@ -52,6 +52,7 @@ var show_collision: bool
 var fruit_total: int
 var beat_ends: Array[float]
 var beat_ids: Array[String]
+var _platforms: Array[RideablePlatform]
 var _objects: Array[StageOneObject]
 var _stage_number: int
 var _growth_popup: String
@@ -123,6 +124,8 @@ func load_stage(number: int) -> bool:
 	var half_width: float = Pip.BOXES[_start_size].x / 2.0
 	_spawn.x = clampf(_spawn.x, half_width, bounds.end.x - half_width)
 	pip.place(_spawn, _start_size)
+	for platform: RideablePlatform in _platforms:
+		platform.pip = pip
 	for object: StageOneObject in _objects:
 		object.pip = pip
 	if number == 1:
@@ -140,6 +143,13 @@ func _build_beat(beat: Beat, grid: Array[String], stage: int) -> void:
 				_terrain.set_cell(cell, 0, _terrain_tile(grid, cell, stage))
 				_geometry.append(Rect2(top, Vector2(16, 16)))
 			match symbol:
+				"_", "L":
+					var record := _object_record(beat, symbol, col, row)
+					if not record.is_empty():
+						var platform := RideablePlatform.new()
+						platform.setup(symbol, top, record)
+						_props.add_child(platform)
+						_platforms.append(platform)
 				"=", "B", "D":
 					_build_ledge_or_block(symbol, top)
 				"@", "C", "G":
@@ -379,10 +389,6 @@ func _build_placeholder(symbol: String, top: Vector2, beat: Beat, col: int, row:
 	var record := _object_record(beat, symbol, col, row)
 	var origin := top + Vector2(8 - dimensions.x / 2.0, 16 - dimensions.y)
 	match symbol:
-		"_", "L":
-			if record.is_empty():
-				return
-			origin = top
 		"A", "S", "O":
 			var center := top + Vector2(8, 8)
 			if record.has("center_height_px_above_floor"):

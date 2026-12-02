@@ -220,6 +220,16 @@ func body_rect() -> Rect2:
 	return Rect2(position - Vector2(dimensions.x * 0.5, dimensions.y), dimensions)
 
 
+func stands_on(body: PhysicsBody2D) -> bool:
+	if not is_on_floor() or _launched:
+		return false
+	for index in get_slide_collision_count():
+		var contact := get_slide_collision(index)
+		if contact.get_collider() == body and contact.get_normal().y < -0.5:
+			return true
+	return false
+
+
 func is_slamming() -> bool:
 	return _slamming
 
