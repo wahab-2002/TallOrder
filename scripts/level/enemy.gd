@@ -58,7 +58,7 @@ func setup(record: Dictionary, feet: Vector2, popup: String) -> void:
 		"turtle":
 			frame = Vector2i(44, 26)
 			path = "Turtle/"
-			idle = "Idle 1 (44x26).png"
+			idle = "Idle 2 (44x26).png"
 			hit = "Hit (44x26).png"
 			scale_factor = 2
 			enemy_class = 1
@@ -107,7 +107,7 @@ func setup(record: Dictionary, feet: Vector2, popup: String) -> void:
 	_clip("idle", path + idle, frame)
 	_clip("hit", path + hit, frame, false)
 	if kind == "turtle" and not asleep:
-		_clip("out", path + "Idle 2 (44x26).png", frame)
+		_clip("out", path + "Idle 1 (44x26).png", frame)
 		_clip("extend", path + "Spikes out (44x26).png", frame, false)
 		_clip("retract", path + "Spikes in (44x26).png", frame, false)
 	if kind == "plant":
@@ -284,10 +284,10 @@ func _resume_plant_idle() -> void:
 func _cycle_spikes() -> void:
 	var phase := fposmod(_clock, 4.0)
 	var extending := phase >= 3.7
-	var retracting := phase >= 2.0 and phase < 2.15
+	var retracting := phase >= 2.0 and phase < 2.4
 	spikes_out = phase < 2.0
 	if extending:
-		_art.play(&"extend")
+		_art.play(&"extend", 4.0 / 3.0)
 		_art.modulate = Color.WHITE if int(phase * 30.0) % 2 == 0 else Color(1.0, 0.5, 0.5)
 	else:
 		_art.modulate = Color.WHITE

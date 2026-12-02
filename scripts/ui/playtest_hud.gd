@@ -80,9 +80,11 @@ func _draw() -> void:
 	for item: ScorePopup in score_popups:
 		var origin := _world_to_canvas * item.location - Vector2(0, item.elapsed * 20.0)
 		var opacity := 1.0 - item.elapsed / 0.6
-		PixelText.paint(self, str(item.points), origin - Vector2(0, 24), 1,
+		var points := str(item.points)
+		var combo := "X%d!" % item.combo
+		PixelText.paint(self, points, origin - Vector2(PixelText.width(points) / 2.0, 24), 1,
 			Color(Color.WHITE, opacity))
-		PixelText.paint(self, "X%d!" % item.combo, origin - Vector2(0, 12), 1,
+		PixelText.paint(self, combo, origin - Vector2(PixelText.width(combo) / 2.0, 12), 1,
 			Color(GOLD, opacity))
 	if flash > 0.0:
 		draw_rect(Rect2(0, 0, 480, 270), Color(1, 1, 1, flash))

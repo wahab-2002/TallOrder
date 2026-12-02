@@ -278,7 +278,8 @@ func _add_enemy(index: int, record: Dictionary, feet: Vector2, popup := "") -> E
 
 func _on_enemy_defeated(node: Node2D, method: String) -> void:
 	var enemy := node as Enemy
-	enemy_defeated.emit(enemy.kind, method, int(Enemy.POINTS[enemy.kind]), enemy.bounds().position)
+	var top := Vector2(enemy.position.x, enemy.bounds().position.y)
+	enemy_defeated.emit(enemy.kind, method, int(Enemy.POINTS[enemy.kind]), top)
 	if enemy.kind in ["rock1", "rock2"]:
 		var next := "rock%d" % (int(enemy.kind.right(1)) + 1)
 		for direction in [-1.0, 1.0]:
