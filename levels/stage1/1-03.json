@@ -13,5 +13,11 @@
       "text": "Z IN THE AIR: DOUBLE JUMP",
       "rule": "show while Pip is within 3 tiles of this column; first time only"
     }
+  ],
+  "checkpoints": [
+    {
+      "x": 1,
+      "row": 34
+    }
   ]
 }

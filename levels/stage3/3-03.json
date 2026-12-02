@@ -27,5 +27,11 @@
       "type": "mushroom",
       "facing": "left"
     }
+  ],
+  "checkpoints": [
+    {
+      "x": 1,
+      "row": 34
+    }
   ]
 }

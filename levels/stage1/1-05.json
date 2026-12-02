@@ -20,5 +20,11 @@
       "row": 34,
       "updraft_tiles": 12
     }
+  ],
+  "checkpoints": [
+    {
+      "x": 12,
+      "row": 22
+    }
   ]
 }

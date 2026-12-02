@@ -5,5 +5,11 @@
   "width": 24,
   "height": 40,
   "floor_row": 35,
-  "notes": "Slam the trampoline (12), drift right while rising, shrink near the top, double jump into the 2-tall entrance at height 12."
+  "notes": "Slam the trampoline (12), drift right while rising, shrink near the top, double jump into the 2-tall entrance at height 12.",
+  "checkpoints": [
+    {
+      "x": 1,
+      "row": 34
+    }
+  ]
 }
