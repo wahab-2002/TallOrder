@@ -1,5 +1,10 @@
 extends Node2D
 
+const ArcadeScreen := preload("res://scripts/ui/arcade_screen.gd")
+const ArcadeSave := preload("res://scripts/arcade_save.gd")
+const CRT := preload("res://scripts/ui/crt.gdshader")
+const Screen := ArcadeScreen.Screen
+const PAR := [100, 130, 150, 150]
 const LevelLoader := preload("res://scripts/level/level_loader.gd")
 const PlaytestHUD := preload("res://scripts/ui/playtest_hud.gd")
 const PlaytestLog := preload("res://scripts/playtest_log.gd")
@@ -8,6 +13,17 @@ const BACKGROUNDS := ["Green", "Yellow", "Gray", "Purple"]
 const HALF_VIEW := Vector2(240, 135)
 
 var _stage_number: int
+var _arcade: ArcadeScreen
+var _save := ArcadeSave.new()
+var _crt: ColorRect
+var _return_from_settings := Screen.MENU
+var _practice: bool
+var _debug_run: bool
+var _stage_points: int
+var _stage_damaged: bool
+var _stage_start: Dictionary
+var _tally_step: int
+var _menu_axis := Vector2i.ZERO
 var _hud: PlaytestHUD
 var _log: PlaytestLog
 var _finishing: bool
@@ -54,14 +70,27 @@ var _drift: float
 func _ready() -> void:
 	_hud = PlaytestHUD.new()
 	$HUD.add_child(_hud)
-	_load_stage(1)
+	_save.load_all()
+	_arcade = ArcadeScreen.new()
+	_arcade.settings = _save.settings
+	_arcade.scores = _save.scores
+	$HUD.add_child(_arcade)
+	_crt = ColorRect.new()
+	_crt.size = Vector2(480, 270)
+	_crt.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var crt_material := ShaderMaterial.new()
+	crt_material.shader = CRT
+	_crt.material = crt_material
+	$HUD.add_child(_crt)
+	_apply_settings()
+	_show_screen(Screen.TITLE)
 
 
 func _load_stage(number: int, advancing := false) -> void:
 	var next := LevelLoader.new()
 	next.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(next)
-	if not next.load_stage(number):
+	if not next.load_stage(number, ArcadeScreen.HEROES[_arcade.hero]):
 		next.queue_free()
 		return
 	if is_instance_valid(_stage):
@@ -79,6 +108,8 @@ func _load_stage(number: int, advancing := false) -> void:
 	_stage = next
 	_stage_number = number
 	_fruit = 0
+	_stage_points = 0
+	_stage_damaged = false
 	_look_ahead = 0.0
 	_lead_target = 0.0
 	_lead_elapsed = 0.6
@@ -88,7 +119,6 @@ func _load_stage(number: int, advancing := false) -> void:
 	_stage.show_collision = _collision_debug
 	if _all_sizes:
 		_stage.pip.largest_size = 2
-	_hud.last_stage = number == 4
 	_combo = 0
 	_combo_idle = 0.0
 	_hud.score_popups.clear()
@@ -108,12 +138,8 @@ func _load_stage(number: int, advancing := false) -> void:
 	_biggest_size = maxi(_biggest_size, _stage.pip.size_index)
 	_game_over = false
 	_run_ended = false
-	_hud.continue_countdown = -1
-	_hud.final_results.clear()
 	_hud.prompt = ""
 	_hud.popup = ""
-	_hud.results.clear()
-	_hud.flash = 0.0
 	_freeze = 0.0
 	_popup_time = 0.0
 	_finishing = false
@@ -128,7 +154,7 @@ func _load_stage(number: int, advancing := false) -> void:
 	_stage.stage_finishing.connect(_on_stage_finishing)
 	_stage.stage_cleared.connect(_on_stage_clear)
 	_stage.pip.hit.connect(_on_hit)
-	_stage.pip.died.connect(_record.bind("death"))
+	_stage.pip.died.connect(_on_death)
 	_stage.pip.life_lost.connect(_on_life_lost)
 	_stage.pip.size_changed.connect(_on_size_changed)
 	_stage.pip.moved.connect(_on_move)
@@ -138,7 +164,9 @@ func _load_stage(number: int, advancing := false) -> void:
 	_stage.fruit_collected.connect(_count_fruit)
 	_stage.pip.slam_landed.connect(_on_slam)
 	_pattern.texture = load("res://assets/pixel_adventure_1/Background/%s.png" % BACKGROUNDS[number - 1])
+	_show_screen(Screen.PLAY)
 	_update_view(0.0)
+	_camera.force_update_scroll()
 	_update_hud()
 
 
@@ -170,7 +198,13 @@ func _score_value(points: int) -> int:
 
 
 func _add_score(points: int) -> void:
-	_hud.score += _score_value(points)
+	var earned := _score_value(points)
+	_stage_points += earned
+	_award_points(earned)
+
+
+func _award_points(points: int) -> void:
+	_hud.score += points
 	while _hud.score >= _next_extra_life:
 		_next_extra_life += 40000
 		_award_life("score")
@@ -196,7 +230,14 @@ func _award_life(reason: String) -> void:
 	_show_popup("1UP!")
 
 
+func _on_death(cause: String) -> void:
+	if cause == "pit":
+		_stage_damaged = true
+	_record(cause, "death")
+
+
 func _on_hit(cause: String) -> void:
+	_stage_damaged = true
 	_combo = 0
 	_record(cause, "hit")
 
@@ -209,8 +250,8 @@ func _on_life_lost(cause: String) -> void:
 	_game_over = true
 	_stage.pip.game_over = true
 	_continue_left = 9.0
-	_hud.continue_countdown = 9
-	get_tree().paused = true
+	_arcade.countdown = 9
+	_show_screen(Screen.GAME_OVER)
 	_record("", "game_over")
 	_update_hud()
 
@@ -219,37 +260,38 @@ func _continue_run() -> void:
 	_record("", "continue")
 	_continues += 1
 	_game_over = false
-	_hud.continue_countdown = -1
 	_hud.popup = ""
 	_hud.score = maxi(0, _hud.score - 5000)
 	_lives = 3
 	_stage.pip.continue_from_checkpoint()
-	get_tree().paused = false
+	_show_screen(Screen.PLAY)
 	_update_hud()
 
 
 func _finish_run() -> void:
 	_run_ended = true
 	_game_over = false
-	_hud.continue_countdown = -1
-	_hud.final_score = _hud.score
-	var rank := "S" if _hud.score >= 110000 else (
-		"A" if _hud.score >= 85000 else ("B" if _hud.score >= 60000 else "C"))
+	_arcade.rank = _rank(_hud.score)
 	var elapsed := int(_past_seconds + _log.seconds)
-	var fruit_percent := roundi(100.0 * (_past_fruit + _fruit) /
-		maxi(1, _past_fruit_total + _stage.fruit_total))
-	_hud.final_results = PackedStringArray([
-		"TIME %02d:%02d" % [elapsed / 60, elapsed % 60],
-		"DEATHS %d" % (_past_deaths + _log.deaths),
-		"CONTINUES %d" % _continues,
-		"FRUIT %d PER CENT" % fruit_percent,
-		"ENEMIES %d" % _defeats,
-		"BEST COMBO X%d" % _best_combo,
-		"BIGGEST %s" % ("MEGA" if _biggest_size == 3 else Pip.SIZE_NAMES[_biggest_size].to_upper()),
-		"RANK %s" % rank,
+	_arcade.stat_values = PackedStringArray([
+		"%02d:%02d" % [floori(elapsed / 60.0), elapsed % 60],
+		str(_past_deaths + _log.deaths),
+		str(_continues),
+		"%d OF %d" % [_past_fruit + _fruit, _past_fruit_total + _stage.fruit_total],
+		str(_defeats),
+		"X%d" % _best_combo,
+		"MEGA" if _biggest_size == 3 else Pip.SIZE_NAMES[_biggest_size].to_upper(),
 	])
 	_log.finish()
-	_update_hud()
+	_show_screen(Screen.SCORECARD)
+
+
+func _rank(points: int) -> String:
+	if points >= 110000:
+		return "S"
+	if points >= 85000:
+		return "A"
+	return "B" if points >= 60000 else "C"
 
 
 func _show_popup(message: String) -> void:
@@ -268,30 +310,37 @@ func _on_perk_collected(kind: String, message: String) -> void:
 
 
 func _on_growth() -> void:
-	_freeze = 1.0
-	_hud.flash = 1.0
-	get_tree().paused = true
+	_freeze = 2.0
+	_arcade.growth_text = "MEGA!" if _stage.pip.mega_time > 0.0 else (
+		"NORMAL SIZE UNLOCKED" if _stage_number == 1 else "BIG SIZE UNLOCKED")
+	_show_screen(Screen.GROWTH)
 
 
 func _on_stage_finishing() -> void:
 	_finishing = true
 	_stage.pip.set_physics_process(false)
 	_record("", "stage_clear")
-	_log.finish()
 
 
 func _on_stage_clear() -> void:
 	_cleared = true
-	get_tree().paused = true
-	var elapsed := int(_log.seconds)
-	_hud.results = PackedStringArray([
-		"TIME %02d:%02d" % [floori(elapsed / 60.0), elapsed % 60],
-		"DEATHS %d" % _log.deaths,
+	var time_bonus := mini(3000, maxi(0, floori(PAR[_stage_number - 1] - _log.seconds)) * 100)
+	var no_hit := 0 if _stage_damaged else 5000
+	var fruit_percent := floori(100.0 * _fruit / maxi(1, _stage.fruit_total))
+	var fruit_bonus := 50 * fruit_percent + (2000 if fruit_percent == 100 else 0)
+	var hearts_bonus := 500 * _stage.pip.hearts
+	var bonus := time_bonus + no_hit + fruit_bonus + hearts_bonus
+	_arcade.tally_labels = PackedStringArray(["STAGE SCORE", "TIME BONUS", "NO HIT BONUS",
 		"FRUIT %d OF %d" % [_fruit, _stage.fruit_total],
-	])
+		"HEARTS LEFT %d" % _stage.pip.hearts, "TOTAL"])
+	_arcade.tally_values = [_stage_points, time_bonus, no_hit, fruit_bonus, hearts_bonus,
+		_stage_points + bonus]
+	_award_points(bonus)
+	_log.finish()
 	_hud.popup = ""
 	_hud.prompt = ""
-	_update_hud()
+	_tally_step = 0
+	_show_screen(Screen.TALLY)
 
 
 func _count_fruit() -> void:
@@ -303,23 +352,30 @@ func _on_slam(_landing_rectangle: Rect2) -> void:
 
 
 func _process(delta: float) -> void:
-	if _game_over:
-		_continue_left = maxf(0.0, _continue_left - delta)
-		_hud.continue_countdown = ceili(_continue_left)
-		if _continue_left == 0.0:
-			_finish_run()
-		_hud.queue_redraw()
-		return
-	if _freeze > 0.0:
-		_freeze = maxf(0.0, _freeze - delta)
-		_hud.flash = clampf((_freeze - 0.78) / 0.22, 0.0, 1.0)
-		_update_hud()
-		if _freeze == 0.0 and not _cleared:
-			get_tree().paused = false
-	if not get_tree().paused and is_instance_valid(_stage):
-		_update_view(delta)
-		_hud.update_combos(delta, _stage.get_global_transform_with_canvas())
-		if _log != null:
+	match _arcade.screen:
+		Screen.TITLE:
+			if _arcade.age >= 8.0:
+				_arcade.attract = true
+				_show_screen(Screen.SCORES)
+		Screen.SCORES:
+			if _arcade.attract and _arcade.age >= 5.0:
+				_show_screen(Screen.TITLE)
+		Screen.INTRO:
+			if _arcade.age >= 2.3:
+				_show_screen(Screen.PLAY, true)
+		Screen.GAME_OVER:
+			_continue_left = maxf(0.0, _continue_left - delta)
+			_arcade.countdown = ceili(_continue_left)
+			if _continue_left == 0.0:
+				_finish_run()
+		Screen.GROWTH:
+			_freeze = maxf(0.0, _freeze - delta)
+			if _freeze == 0.0:
+				_show_screen(Screen.PLAY)
+		Screen.PLAY:
+			_update_view(delta)
+			_hud.update_combos(delta, _stage.get_global_transform_with_canvas())
+			_hud.update_prompt(delta)
 			_popup_time = maxf(0.0, _popup_time - delta)
 			if _popup_time == 0.0:
 				_hud.popup = ""
@@ -386,6 +442,8 @@ func _update_view(delta: float) -> void:
 func _update_hud() -> void:
 	var pip := _stage.pip
 	_hud.lives = _lives
+	_hud.high_score = _save.high_score()
+	_hud.stage_number = _stage_number
 	_hud.kiwi = pip.speed_time / 10.0
 	_hud.bananas = pip.shield_time / 8.0
 	_hud.mega = pip.mega_time / 12.0
@@ -396,51 +454,257 @@ func _update_hud() -> void:
 	_hud.queue_redraw()
 
 
+func _show_screen(screen: ArcadeScreen.Screen, wipe := false) -> void:
+	if screen == Screen.TITLE:
+		_arcade.attract = false
+	_arcade.practice = _practice
+	_arcade.stage_number = maxi(1, _stage_number)
+	_arcade.lives = _lives
+	_arcade.score = _hud.score
+	_arcade.high_score = _save.high_score()
+	_arcade.show_screen(screen)
+	_arcade.opening_wipe = wipe
+	get_tree().paused = screen != Screen.PLAY
+	_hud.visible = screen in [Screen.PLAY, Screen.PAUSE]
+	_stats.visible = _stats_debug and screen == Screen.PLAY
+
+
+func _apply_settings() -> void:
+	_crt.visible = _save.settings["crt"]
+	if DisplayServer.get_name() != "headless":
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN
+			if _save.settings["fullscreen"] else DisplayServer.WINDOW_MODE_WINDOWED)
+
+
+func _begin_stage(number: int, advancing := false) -> void:
+	_load_stage(number, advancing)
+	_stage_start = {"score": _hud.score, "lives": _lives, "next": _next_extra_life,
+		"best": _best_combo, "defeats": _defeats, "continues": _continues, "size": _biggest_size,
+		"perks": _perks_seen.duplicate(), "hearts": _stage.pip.hearts, "max": _stage.pip.max_hearts,
+		"past_seconds": _past_seconds, "past_deaths": _past_deaths,
+		"past_fruit": _past_fruit, "past_fruit_total": _past_fruit_total}
+	_show_screen(Screen.INTRO, true)
+
+
+func _restart_stage() -> void:
+	if _stage_start.is_empty():
+		_begin_stage(_stage_number)
+		return
+	var snapshot := _stage_start
+	_load_stage(_stage_number)
+	_hud.score = snapshot["score"]
+	_lives = snapshot["lives"]
+	_next_extra_life = snapshot["next"]
+	_best_combo = snapshot["best"]
+	_defeats = snapshot["defeats"]
+	_continues = snapshot["continues"]
+	_biggest_size = snapshot["size"]
+	_perks_seen = snapshot["perks"].duplicate()
+	_stage.pip.max_hearts = snapshot["max"]
+	_stage.pip.hearts = snapshot["hearts"]
+	_past_seconds = snapshot["past_seconds"]
+	_past_deaths = snapshot["past_deaths"]
+	_past_fruit = snapshot["past_fruit"]
+	_past_fruit_total = snapshot["past_fruit_total"]
+	_show_screen(Screen.INTRO, true)
+
+
+func _return_to_title() -> void:
+	if is_instance_valid(_stage):
+		_log.finish()
+		remove_child(_stage)
+		_stage.queue_free()
+		_stage = null
+		_log = null
+	_practice = false
+	_all_sizes = false
+	_debug_run = false
+	_show_screen(Screen.TITLE, true)
+
+
+func _open_settings(return_screen: ArcadeScreen.Screen) -> void:
+	_return_from_settings = return_screen
+	_show_screen(Screen.SETTINGS, true)
+
+
+func _change_setting(direction: int) -> void:
+	var row := _arcade.choice
+	if row < 2 and direction != 0:
+		var key := "music" if row == 0 else "sound"
+		_save.settings[key] = clampi(int(_save.settings[key]) + direction, 0, 8)
+	elif row in [2, 3]:
+		var key := "fullscreen" if row == 2 else "crt"
+		_save.settings[key] = not _save.settings[key]
+	else:
+		return
+	_apply_settings()
+	_save.save_settings()
+
+
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_R:
-		_all_sizes = false
-		_load_stage(1)
+	if event is InputEventKey and event.echo:
+		return
+	if OS.is_debug_build() and event is InputEventKey and event.pressed and _debug_key(event.physical_keycode):
 		get_viewport().set_input_as_handled()
 		return
-	if _game_over or _run_ended:
-		if event.is_action_pressed(&"jump"):
-			if _game_over:
-				_continue_run()
-			else:
-				_all_sizes = false
-				_load_stage(1)
+	var accept := event.is_action_pressed(&"jump")
+	var start := event.is_action_pressed(&"pause")
+	var back := event.is_action_pressed(&"grow")
+	if _arcade.screen == Screen.PLAY:
+		if start and not _finishing:
+			_show_screen(Screen.PAUSE)
 			get_viewport().set_input_as_handled()
 		return
-	if _cleared and event.is_action_pressed(&"jump"):
-		if _stage_number == 4:
-			_finish_run()
-		else:
-			_load_stage(_stage_number + 1, true)
-		get_viewport().set_input_as_handled()
-		return
-	if event.is_action_pressed(&"pause") and not _finishing and _freeze == 0.0:
-		get_tree().paused = not get_tree().paused
-		if get_tree().paused:
-			_hud.prompt = "PAUSED"
-			_hud.queue_redraw()
-		else:
-			_hud.prompt = _stage.nearby_prompt()
-		get_viewport().set_input_as_handled()
-	if not OS.is_debug_build() or not event is InputEventKey:
-		return
-	var key := event as InputEventKey
-	if not key.pressed or key.echo or not is_instance_valid(_stage):
-		return
-	match key.physical_keycode:
+	var axis := _navigation(event)
+	match _arcade.screen:
+		Screen.TITLE:
+			if accept or start:
+				_show_screen(Screen.MENU, true)
+		Screen.MENU:
+			_arcade.choice = posmod(_arcade.choice + axis.y, ArcadeScreen.MENU.size())
+			if accept:
+				_select_menu()
+			elif start or back:
+				_return_to_title()
+		Screen.HERO:
+			_arcade.choice = posmod(_arcade.choice + axis.x, ArcadeScreen.HEROES.size())
+			if accept:
+				_arcade.hero = _arcade.choice
+				_begin_stage(1)
+			elif back or start:
+				_show_screen(Screen.MENU, true)
+		Screen.PRACTICE:
+			_arcade.choice = posmod(_arcade.choice + axis.x + axis.y * 2, 4)
+			if accept:
+				_practice = true
+				_begin_stage(_arcade.choice + 1)
+			elif back or start:
+				_show_screen(Screen.MENU, true)
+		Screen.PAUSE:
+			_arcade.choice = posmod(_arcade.choice + axis.y, ArcadeScreen.PAUSE.size())
+			if start or back:
+				_show_screen(Screen.PLAY)
+			elif accept:
+				_select_pause()
+		Screen.SETTINGS:
+			_arcade.choice = posmod(_arcade.choice + axis.y, ArcadeScreen.SETTINGS.size())
+			if axis.x != 0:
+				_change_setting(axis.x)
+			if start or back or (accept and _arcade.choice == 5):
+				_show_screen(_return_from_settings, true)
+			elif accept and _arcade.choice == 4:
+				_show_screen(Screen.CONTROLS, true)
+			elif accept:
+				_change_setting(0)
+		Screen.CONTROLS:
+			if accept or start or back:
+				_show_screen(Screen.SETTINGS, true)
+				_arcade.choice = 4
+		Screen.TALLY:
+			if accept:
+				if _practice:
+					_show_screen(Screen.MENU, true)
+				elif _stage_number == 4:
+					_finish_run()
+				else:
+					_begin_stage(_stage_number + 1, true)
+		Screen.GAME_OVER:
+			if accept:
+				_continue_run()
+		Screen.SCORECARD:
+			if accept:
+				if _practice:
+					_show_screen(Screen.MENU, true)
+				elif not _debug_run and _save.qualifies(_hud.score):
+					_arcade.initials = [0, 0, 0]
+					_show_screen(Screen.INITIALS, true)
+				else:
+					_show_screen(Screen.SCORES, true)
+		Screen.INITIALS:
+			var slot := _arcade.choice
+			_arcade.initials[slot] = posmod(_arcade.initials[slot] - axis.y, 26)
+			if accept:
+				if slot < 2:
+					_arcade.choice += 1
+				else:
+					var name := ""
+					for letter: int in _arcade.initials:
+						name += String.chr(65 + letter)
+					_save.add_score(name, _hud.score, _stage_number)
+					_show_screen(Screen.SCORES, true)
+		Screen.SCORES:
+			if accept or start or back:
+				_return_to_title()
+		Screen.CREDITS:
+			if accept or start or back:
+				_return_to_title()
+	get_viewport().set_input_as_handled()
+
+
+func _navigation(event: InputEvent) -> Vector2i:
+	if event is InputEventJoypadMotion:
+		var motion := event as InputEventJoypadMotion
+		if motion.axis not in [JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y]:
+			return Vector2i.ZERO
+		var discrete := signi(roundi(motion.axis_value)) if absf(motion.axis_value) >= 0.55 else 0
+		if motion.axis == JOY_AXIS_LEFT_X and _menu_axis.x != discrete:
+			_menu_axis.x = discrete
+			return Vector2i(discrete, 0)
+		if motion.axis == JOY_AXIS_LEFT_Y and _menu_axis.y != discrete:
+			_menu_axis.y = discrete
+			return Vector2i(0, discrete)
+		return Vector2i.ZERO
+	return Vector2i(int(event.is_action_pressed(&"move_right")) - int(event.is_action_pressed(&"move_left")),
+		int(event.is_action_pressed(&"move_down")) - int(event.is_action_pressed(&"menu_up")))
+
+
+func _select_menu() -> void:
+	match _arcade.choice:
+		0:
+			_practice = false
+			_debug_run = false
+			_show_screen(Screen.HERO, true)
+		1: _show_screen(Screen.PRACTICE, true)
+		2:
+			_arcade.attract = false
+			_show_screen(Screen.SCORES, true)
+		3: _open_settings(Screen.MENU)
+		4: _show_screen(Screen.CREDITS, true)
+		5:
+			if _log != null:
+				_log.finish()
+			get_tree().quit()
+
+
+func _select_pause() -> void:
+	match _arcade.choice:
+		0: _show_screen(Screen.PLAY)
+		1: _restart_stage()
+		2: _open_settings(Screen.PAUSE)
+		3: _return_to_title()
+
+
+func _debug_key(key: Key) -> bool:
+	match key:
 		KEY_1, KEY_2, KEY_3, KEY_4:
-			_load_stage(key.physical_keycode - KEY_1 + 1)
+			_practice = false
+			_debug_run = true
+			_begin_stage(key - KEY_1 + 1)
 		KEY_F1:
+			if not is_instance_valid(_stage):
+				return false
 			_all_sizes = true
+			_debug_run = true
 			_stage.pip.largest_size = 2
 		KEY_F2:
+			if not is_instance_valid(_stage):
+				return false
 			_collision_debug = not _collision_debug
 			_stage.show_collision = _collision_debug
 			_stage.queue_redraw()
 		KEY_F3:
 			_stats_debug = not _stats_debug
-			_stats.visible = _stats_debug
+			_stats.visible = _stats_debug and _arcade.screen == Screen.PLAY
+		_:
+			return false
+	return true

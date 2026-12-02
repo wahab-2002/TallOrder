@@ -23,6 +23,7 @@ const FALL_GRAVITY := 1.4
 const WALL_KICK_SPEED := 240.0
 const WALL_KICK_DISTANCE := 48.0
 
+var character := "Ninja Frog"
 var size_index: int = 0
 var largest_size: int = 0
 var hearts: int = 3
@@ -74,7 +75,7 @@ func _ready() -> void:
 	var frames := SpriteFrames.new()
 	for clip: String in ["Idle", "Run", "Jump", "Fall", "Double Jump", "Wall Jump", "Hit"]:
 		AnimationStrips.add_strip(frames, clip,
-			"Main Characters/Ninja Frog/%s (32x32).png" % clip, Vector2i(32, 32),
+			"Main Characters/%s/%s (32x32).png" % [character, clip], Vector2i(32, 32),
 			clip in ["Idle", "Run", "Jump", "Fall"])
 	platform_on_leave = CharacterBody2D.PLATFORM_ON_LEAVE_ADD_UPWARD_VELOCITY
 	_sprite.sprite_frames = frames

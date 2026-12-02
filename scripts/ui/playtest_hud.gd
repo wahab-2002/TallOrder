@@ -11,22 +11,20 @@ const MELON := preload("res://assets/pixel_adventure_1/Items/Fruits/Melon.png")
 const GOLD := Color8(255, 216, 60)
 
 var score: int
+var high_score: int
+var stage_number: int
+var _prompt_text: String
+var _prompt_position: float
 var lives: int
 var kiwi: float
 var bananas: float
 var mega: float
-var continue_countdown := -1
-var final_score: int
-var final_results: PackedStringArray
 var hearts: int
 var max_hearts: int
 var size_index: int
 var largest_size: int
 var prompt: String
 var popup: String
-var flash: float
-var results: PackedStringArray
-var last_stage: bool
 
 class ScorePopup:
 	var location: Vector2
@@ -59,8 +57,16 @@ func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 
 
+func update_prompt(delta: float) -> void:
+	if not prompt.is_empty():
+		_prompt_text = prompt
+	_prompt_position = move_toward(_prompt_position, 0.0 if prompt.is_empty() else 1.0, delta / 0.2)
+
+
 func _draw() -> void:
 	PixelText.paint(self, "SCORE %06d" % score, Vector2(8, 6))
+	PixelText.paint(self, "HI %06d" % high_score, Vector2(8, 19), 1, Color8(150, 146, 176))
+	PixelText.paint(self, "STAGE %d" % stage_number, Vector2(8, 32), 1, Color8(150, 146, 176))
 	_draw_perk(KIWI, Rect2(9, 9, 14, 14), Vector2(196, 4), kiwi)
 	_draw_perk(BANANAS, Rect2(9, 8, 14, 14), Vector2(252, 4), bananas)
 	_draw_perk(MELON, Rect2(7, 10, 18, 12), Vector2(308, 4), mega)
@@ -75,8 +81,8 @@ func _draw() -> void:
 		draw_rect(Rect2(x, 248, 16, 16), fill)
 		PixelText.paint(self, "SNB"[index], Vector2(x + 5, 251),
 			1, Color8(58, 45, 59) if index <= largest_size else Color8(150, 146, 176))
-	if not prompt.is_empty():
-		_banner(prompt, 236)
+	if _prompt_position > 0.0:
+		_banner(_prompt_text, roundf(lerpf(270, 236, _prompt_position)))
 	for item: ScorePopup in score_popups:
 		var origin := _world_to_canvas * item.location - Vector2(0, item.elapsed * 20.0)
 		var opacity := 1.0 - item.elapsed / 0.6
@@ -86,30 +92,8 @@ func _draw() -> void:
 			Color(Color.WHITE, opacity))
 		PixelText.paint(self, combo, origin - Vector2(PixelText.width(combo) / 2.0, 12), 1,
 			Color(GOLD, opacity))
-	if flash > 0.0:
-		draw_rect(Rect2(0, 0, 480, 270), Color(1, 1, 1, flash))
 	if not popup.is_empty():
 		_banner(popup, 191)
-	if not results.is_empty():
-		draw_rect(Rect2(0, 0, 480, 270), BAND)
-		draw_rect(Rect2(127, 64, 226, 140), Color8(38, 36, 58))
-		_center("STAGE CLEAR", 81, 2, GOLD)
-		for index in results.size():
-			_center(results[index], 113 + index * 16)
-		_center("Z: SCORECARD" if last_stage else "Z: NEXT STAGE", 178)
-	if continue_countdown >= 0:
-		draw_rect(Rect2(0, 0, 480, 270), BAND)
-		_center("GAME OVER", 46, 4, Color8(241, 98, 76))
-		_center("CONTINUE?", 128, 2)
-		_center(str(continue_countdown), 156, 4, GOLD)
-		_center("Z: CONTINUE", 232)
-	if not final_results.is_empty():
-		draw_rect(Rect2(0, 0, 480, 270), Color8(24, 22, 38))
-		_center("FINAL SCORE", 12, 2)
-		_center("%06d" % final_score, 38, 4, GOLD)
-		for index in final_results.size():
-			_center(final_results[index], 106 + index * 15)
-		_center("Z: PLAY AGAIN", 244)
 
 
 func _draw_perk(icon: Texture2D, crop: Rect2, origin: Vector2, time_ratio: float) -> void:
@@ -124,9 +108,5 @@ func _draw_perk(icon: Texture2D, crop: Rect2, origin: Vector2, time_ratio: float
 func _banner(message: String, y: float) -> void:
 	var width := PixelText.width(message) + 16
 	draw_rect(Rect2(floorf((480 - width) / 2.0), y, width, 16), BAND)
-	_center(message, y + 3)
+	PixelText.paint(self, message, Vector2(floorf((480 - PixelText.width(message)) / 2.0), y + 3))
 
-
-func _center(message: String, y: float, scale: int = 1, color := Color.WHITE) -> void:
-	var x := floorf((480 - PixelText.width(message) * scale) / 2.0)
-	PixelText.paint(self, message, Vector2(x, y), scale, color)

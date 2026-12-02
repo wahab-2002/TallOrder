@@ -71,7 +71,7 @@ var _spawn: Vector2
 var _start_size: int
 
 
-func load_stage(number: int) -> bool:
+func load_stage(number: int, character := "Ninja Frog") -> bool:
 	_stage_number = number
 	var folder := "res://levels/stage%d/" % number
 	var files := DirAccess.get_files_at(folder)
@@ -120,6 +120,7 @@ func load_stage(number: int) -> bool:
 	_terrain.update_internals()
 
 	pip = PLAYER.instantiate() as Pip
+	pip.character = character
 	pip.largest_size = mini(2, number - 1)
 	pip.left_bound = bounds.position.x
 	pip.right_bound = bounds.end.x
