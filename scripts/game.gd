@@ -7,6 +7,7 @@ const Pip := preload("res://scripts/player/pip.gd")
 const BACKGROUNDS := ["Green", "Yellow", "Gray", "Purple"]
 const HALF_VIEW := Vector2(240, 135)
 
+var _stage_number: int
 var _hud: PlaytestHUD
 var _log: PlaytestLog
 var _finishing: bool
@@ -54,6 +55,7 @@ func _load_stage(number: int) -> void:
 		_stage.queue_free()
 	get_tree().paused = false
 	_stage = next
+	_stage_number = number
 	_fruit = 0
 	_look_ahead = 0.0
 	_lead_target = 0.0
@@ -64,9 +66,9 @@ func _load_stage(number: int) -> void:
 	_stage.show_collision = _collision_debug
 	if _all_sizes:
 		_stage.pip.largest_size = 2
-	_hud.visible = number == 1
-	_status.visible = number != 1
-	_prompt.visible = number != 1
+	_hud.visible = true
+	_status.hide()
+	_prompt.hide()
 	_hud.score = 0
 	_hud.prompt = ""
 	_hud.popup = ""
@@ -76,22 +78,20 @@ func _load_stage(number: int) -> void:
 	_popup_time = 0.0
 	_finishing = false
 	_cleared = false
-	_log = null
-	if number == 1:
-		_log = PlaytestLog.new()
-		_log.start(_stage.beat_ids)
-		_stage.points_earned.connect(_add_score)
-		_stage.popup_requested.connect(_show_popup)
-		_stage.growth_collected.connect(_on_growth)
-		_stage.stage_finishing.connect(_on_stage_finishing)
-		_stage.stage_cleared.connect(_on_stage_clear)
-		_stage.pip.hit.connect(_record.bind("hit"))
-		_stage.pip.died.connect(_record.bind("death"))
-		_stage.pip.size_changed.connect(_on_size_changed)
-		_stage.pip.moved.connect(_on_move)
-		_stage.pip.playtest_feedback = true
-		_stage.pip.no_room.connect(_show_popup.bind("NO ROOM"))
-		_record("", "")
+	_log = PlaytestLog.new()
+	_log.start(_stage.beat_ids)
+	_stage.points_earned.connect(_add_score)
+	_stage.popup_requested.connect(_show_popup)
+	_stage.growth_collected.connect(_on_growth)
+	_stage.stage_finishing.connect(_on_stage_finishing)
+	_stage.stage_cleared.connect(_on_stage_clear)
+	_stage.pip.hit.connect(_record.bind("hit"))
+	_stage.pip.died.connect(_record.bind("death"))
+	_stage.pip.size_changed.connect(_on_size_changed)
+	_stage.pip.moved.connect(_on_move)
+	_stage.pip.playtest_feedback = true
+	_stage.pip.no_room.connect(_show_popup.bind("NO ROOM"))
+	_record("", "")
 	_stage.fruit_collected.connect(_count_fruit)
 	_stage.pip.slam_landed.connect(_on_slam)
 	_pattern.texture = load("res://assets/pixel_adventure_1/Background/%s.png" % BACKGROUNDS[number - 1])
@@ -221,10 +221,7 @@ func _update_view(delta: float) -> void:
 	_drift += delta * 3.0
 	var scroll := _camera.position * 0.3 + Vector2(_drift, 0)
 	_pattern.position = -Vector2(fposmod(scroll.x, 64), fposmod(scroll.y, 64)).floor()
-	if _log == null:
-		_status.text = "Fruit %d    Hearts %d" % [_fruit, pip.hearts]
-		_prompt.text = _stage.nearby_prompt()
-	elif not _finishing:
+	if not _finishing:
 		var prompt := _stage.nearby_prompt()
 		if not prompt.is_empty() and prompt != _hud.prompt:
 			_record(prompt, "prompt_shown")
@@ -253,22 +250,20 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if _cleared and event.is_action_pressed(&"jump"):
-		_all_sizes = false
-		_load_stage(1)
+		if _stage_number == 4:
+			_all_sizes = false
+		_load_stage(_stage_number % 4 + 1)
 		get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed(&"pause") and not _finishing and _freeze == 0.0:
 		get_tree().paused = not get_tree().paused
 		if get_tree().paused:
-			if _log == null:
-				_prompt.text = "PAUSED"
-			else:
-				_hud.prompt = "PAUSED"
-				_hud.queue_redraw()
-		elif _log != null:
+			_hud.prompt = "PAUSED"
+			_hud.queue_redraw()
+		else:
 			_hud.prompt = _stage.nearby_prompt()
 		get_viewport().set_input_as_handled()
-	if not OS.has_feature("editor") or not event is InputEventKey:
+	if not OS.is_debug_build() or not event is InputEventKey:
 		return
 	var key := event as InputEventKey
 	if not key.pressed or key.echo or not is_instance_valid(_stage):

@@ -24,6 +24,8 @@ const WALL_KICK_DISTANCE := 48.0
 var size_index: int = 0
 var largest_size: int = 0
 var hearts: int = 3
+var speed_time: float
+var shield_time: float
 var max_hearts: int = 3
 var playtest_feedback: bool
 var fan_ceiling: float = INF
@@ -85,7 +87,7 @@ func save_checkpoint(feet: Vector2) -> void:
 
 
 func hurt(cause: String = "spikes") -> void:
-	if _invulnerable > 0.0:
+	if _invulnerable > 0.0 or shield_time > 0.0:
 		return
 	hearts -= 1
 	_invulnerable = 1.2
@@ -130,6 +132,8 @@ func _physics_process(delta: float) -> void:
 		_respawn("pit")
 		return
 
+	speed_time = maxf(speed_time - delta, 0.0)
+	shield_time = maxf(shield_time - delta, 0.0)
 	_invulnerable = maxf(_invulnerable - delta, 0.0)
 	_switch_cooldown = maxf(_switch_cooldown - delta, 0.0)
 	_feedback_time = maxf(_feedback_time - delta, 0.0)
@@ -155,7 +159,7 @@ func _physics_process(delta: float) -> void:
 	if size_index == 2 and not grounded and Input.is_action_just_pressed(&"move_down"):
 		_slamming = true
 
-	var speed: float = SPEEDS[size_index]
+	var speed: float = SPEEDS[size_index] * (1.4 if speed_time > 0.0 else 1.0)
 	var gravity := _jump_gravity()
 	velocity.x = direction * speed
 	if _slamming:

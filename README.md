@@ -8,7 +8,7 @@ Open `project.godot` in Godot 4.7 and press **F6** with `scenes/game.tscn` open,
 
 The project uses the GL Compatibility renderer. The Windows, macOS, and Linux presets use the matching Godot export templates. The macOS playtest export is written to `export/playtest1/TallOrder.zip`. Unzip it and launch **Tall Order.app**.
 
-The playtest starts in Stage 1. Reach the trophy to see your time, deaths, and fruit count. Losing your last heart returns you to the last checkpoint with full hearts.
+The playtest starts in Stage 1. Reach a trophy to see your time, deaths, and fruit count, then press Jump to advance. Losing your last heart returns you to the last checkpoint with full hearts.
 
 ## Controls
 
@@ -21,11 +21,11 @@ The playtest starts in Stage 1. Reach the trophy to see your time, deaths, and f
 | Slam while Big and airborne | Down or S | D-pad or left stick down |
 | Pause or resume | Enter or Esc | Start |
 | Restart Stage 1 | R | |
-| Play again after Stage Clear | Z or Space | A / south face button |
+| Advance after Stage Clear | Z or Space | A / south face button |
 
 Small can jump again in midair. Normal can slide against walls and jump away from them. Growing from Normal to Big in midair also starts a slam.
 
-Editor builds support these debug keys. Exported builds disable them.
+The editor and debug exports support these debug keys. Release exports disable them.
 
 | Debug key | Action |
 | --- | --- |

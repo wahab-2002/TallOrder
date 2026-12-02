@@ -11,7 +11,7 @@ const SpikeHead := preload("res://scripts/level/spike_head.gd")
 const RideablePlatform := preload("res://scripts/level/rideable_platform.gd")
 const StageOneObject := preload("res://scripts/level/stage_one_object.gd")
 const STAGE_ONE_OBJECTS := ["F", "A", "S", "O", "X", "1", "2", "3", "T", "M", "U"]
-const FRUIT_POINTS := {"a": 100, "c": 200, "s": 300, "o": 500, "p": 1000, "m": 5000}
+const FRUIT_POINTS := {"a": 100, "c": 200, "s": 300, "o": 500, "b": 500, "k": 500, "p": 1000, "m": 5000}
 
 const AnimationStrips := preload("res://scripts/animation_library.gd")
 const Pip := preload("res://scripts/player/pip.gd")
@@ -185,7 +185,7 @@ func _build_beat(beat: Beat, grid: Array[String], stage: int) -> void:
 					if FRUITS.has(symbol):
 						_build_fruit(symbol, top + Vector2(8, 8))
 						fruit_total += 1
-						if stage == 1 and symbol == "m":
+						if symbol == "m":
 							_growth_popup = str(_cell_record(beat, "popups", col, row)["text"])
 					elif symbol in STAGE_ONE_OBJECTS and (stage == 1 or symbol not in ["M", "U"]):
 						_build_stage_one_object(symbol, top, beat, col, row)
@@ -412,14 +412,12 @@ func _on_marker(body: Node2D, symbol: String, sprite: AnimatedSprite2D, sensor: 
 	sensor.set_deferred("monitoring", false)
 	if symbol == "C":
 		pip.save_checkpoint(feet)
-		if _stage_number == 1:
-			points_earned.emit(500)
+		points_earned.emit(500)
 		sprite.play(&"out")
 		sprite.animation_finished.connect(sprite.play.bind(&"flag"), CONNECT_ONE_SHOT)
 	else:
 		sprite.play(&"pressed")
-		if _stage_number == 1:
-			stage_finishing.emit()
+		stage_finishing.emit()
 		sprite.animation_finished.connect(_on_trophy_finished, CONNECT_ONE_SHOT)
 
 
@@ -444,17 +442,23 @@ func _on_fruit(body: Node2D, fruit: AnimatedSprite2D, sensor: Area2D, symbol: St
 	fruit.play(&"collected")
 	fruit.animation_finished.connect(fruit.queue_free, CONNECT_ONE_SHOT)
 	fruit_collected.emit()
-	if _stage_number == 1:
-		points_earned.emit(int(FRUIT_POINTS[symbol]))
-		if symbol == "p":
+	points_earned.emit(int(FRUIT_POINTS[symbol]))
+	match symbol:
+		"b":
+			pip.shield_time = 8.0
+			popup_requested.emit("BANANAS: SHIELD")
+		"k":
+			pip.speed_time = 10.0
+			popup_requested.emit("KIWI: SPEED UP")
+		"p":
 			if pip.hearts == pip.max_hearts:
 				pip.max_hearts = mini(5, pip.max_hearts + 1)
 				popup_requested.emit("HEART UP")
 			else:
 				popup_requested.emit("PINEAPPLE: HEART")
 			pip.hearts = mini(pip.max_hearts, pip.hearts + 1)
-		elif symbol == "m":
-			pip.largest_size = maxi(pip.largest_size, 1)
+		"m":
+			pip.largest_size = maxi(pip.largest_size, mini(2, _stage_number))
 			pip.hearts = pip.max_hearts
 			growth_collected.emit()
 			popup_requested.emit(_growth_popup)
