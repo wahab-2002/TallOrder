@@ -128,8 +128,7 @@ func load_stage(number: int) -> bool:
 		platform.pip = pip
 	for object: StageOneObject in _objects:
 		object.pip = pip
-	if number == 1:
-		pip.moved.connect(_check_objects)
+	pip.moved.connect(_check_objects)
 	return true
 
 
@@ -166,7 +165,7 @@ func _build_beat(beat: Beat, grid: Array[String], stage: int) -> void:
 						fruit_total += 1
 						if stage == 1 and symbol == "m":
 							_growth_popup = str(_cell_record(beat, "popups", col, row)["text"])
-					elif stage == 1 and symbol in STAGE_ONE_OBJECTS:
+					elif symbol in STAGE_ONE_OBJECTS and (stage == 1 or symbol not in ["M", "U"]):
 						_build_stage_one_object(symbol, top, beat, col, row)
 					elif PLACEHOLDER_SIZES.has(symbol):
 						_build_placeholder(symbol, top, beat, col, row)
@@ -197,11 +196,15 @@ func _build_stage_one_object(symbol: String, top: Vector2, beat: Beat, col: int,
 	object.setup(symbol, center, record, popup.get("text", ""))
 	if symbol == "F":
 		var lip := beat.rows[row + 1 - int(record["updraft_tiles"])]
+		var limits := "#B"
+		if beat.rows[row].contains("^"):
+			lip = beat.rows[row]
+			limits = "."
 		var left := col
 		var right := col + 1
-		while left > 0 and lip[left - 1] != "#":
+		while left > 0 and lip[left - 1] not in limits:
 			left -= 1
-		while right < lip.length() and lip[right] != "#":
+		while right < lip.length() and lip[right] not in limits:
 			right += 1
 		object.set_draft_edges((beat.offset + left) * TILE, (beat.offset + right) * TILE)
 	object.points_earned.connect(points_earned.emit)

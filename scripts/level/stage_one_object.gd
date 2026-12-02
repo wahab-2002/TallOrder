@@ -48,13 +48,17 @@ func setup(symbol: String, center: Vector2, record: Dictionary, popup: String) -
 			_sprite("Traps/Saw/On (38x38).png", Vector2i(38, 38))
 			_chain_texture = preload("res://assets/pixel_adventure_1/Traps/Saw/Chain.png")
 			var path: Array = record["path_cells"]
-			var start_y := float(path[0]["row"]) * 16.0 + 8.0
-			var end_y := float(path[1]["row"]) * 16.0 + 8.0
-			_anchor.y = start_y
-			_rail_end = Vector2(center.x, end_y)
-			_distance = absf(end_y - start_y)
+			var marker := Vector2(float(record["x"]), float(record["row"]))
+			var start := Vector2(float(path[0]["x"]), float(path[0]["row"]))
+			var end := Vector2(float(path[1]["x"]), float(path[1]["row"]))
+			if record.has("center_height_px_above_floor"):
+				center.y = 560.0 - float(record["center_height_px_above_floor"])
+			_anchor = center + (start - marker) * 16.0
+			_rail_end = center + (end - marker) * 16.0
+			_distance = _anchor.distance_to(_rail_end)
 			_speed = float(record["speed_px_s"])
-			_elapsed = absf(center.y - start_y) / _speed
+			_elapsed = center.distance_to(_anchor) / _speed
+			position = center
 		"O":
 			_sprite("Traps/Spiked Ball/Spiked Ball.png", Vector2i(28, 28))
 			_chain_texture = preload("res://assets/pixel_adventure_1/Traps/Spiked Ball/Chain.png")
