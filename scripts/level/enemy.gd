@@ -1,0 +1,166 @@
+extends Node2D
+
+signal defeated(enemy: Node2D, method: String)
+
+const Pip := preload("res://scripts/player/pip.gd")
+const AnimationStrips := preload("res://scripts/animation_library.gd")
+const ART := "res://assets/pixel_adventure_2/Enemies/"
+const POINTS := {"mushroom": 100, "turtle": 200, "plant": 200, "rino": 400,
+	"rock1": 500, "rock2": 200, "rock3": 100}
+
+var pip: Pip
+var kind: String
+var enemy_class: int
+var alive := true
+var asleep: bool
+var spikes_out: bool
+var beat_id: String
+var root_index: int
+var _direction: float
+var _clock: float
+var _hitbox: Rect2
+var _art: AnimatedSprite2D
+var _popup: String
+var _stunned: bool
+var _speed: float
+
+signal popup_requested(message: String)
+
+
+func setup(record: Dictionary, feet: Vector2, popup: String) -> void:
+	kind = record["type"]
+	position = feet
+	_direction = 1.0 if record["facing"] == "right" else -1.0
+	_popup = popup
+	var frame: Vector2i
+	var path: String
+	var idle: String
+	var hit: String
+	var scale_factor := 1
+	match kind:
+		"mushroom":
+			frame = Vector2i(32, 32)
+			path = "Mushroom/"
+			idle = "Run (32x32).png"
+			hit = "Hit.png"
+			_hitbox = Rect2(-11, -17, 22, 17)
+			_speed = float(record.get("speed_px_s", 40))
+		"turtle":
+			frame = Vector2i(44, 26)
+			path = "Turtle/"
+			idle = "Idle 1 (44x26).png"
+			hit = "Hit (44x26).png"
+			scale_factor = 2
+			enemy_class = 1
+			asleep = record.get("asleep", false)
+			_hitbox = Rect2(-36, -46, 72, 46)
+			spikes_out = not asleep
+	_art = AnimatedSprite2D.new()
+	_art.sprite_frames = SpriteFrames.new()
+	_art.scale = Vector2.ONE * scale_factor
+	_art.position.y = -frame.y * scale_factor / 2.0
+	_art.flip_h = _direction > 0.0
+	_clip("idle", path + idle, frame)
+	_clip("hit", path + hit, frame, false)
+	if kind == "turtle" and not asleep:
+		_clip("out", path + "Idle 2 (44x26).png", frame)
+		_clip("extend", path + "Spikes out (44x26).png", frame, false)
+		_clip("retract", path + "Spikes in (44x26).png", frame, false)
+	add_child(_art)
+	_art.play(&"out" if spikes_out else &"idle")
+
+
+func _clip(clip: String, path: String, frame: Vector2i, loop := true) -> void:
+	AnimationStrips.add_strip(_art.sprite_frames, clip, ART + path, frame, loop)
+
+
+func bounds() -> Rect2:
+	return Rect2(position + _hitbox.position, _hitbox.size)
+
+
+func check_player(previous_feet: Vector2, approach_y: float) -> void:
+	if not alive:
+		return
+	var player := pip.body_rect()
+	var target := bounds()
+	var aligned := player.end.x > target.position.x and player.position.x < target.end.x
+	var stomp := aligned and approach_y > 0.0 and previous_feet.y <= target.get_center().y \
+		and pip.position.y >= target.position.y
+	if player.intersects(target) and (pip.mega_time > 0.0 or pip.shield_time > 0.0):
+		defeat("mega" if pip.mega_time > 0.0 else "shield")
+	elif stomp:
+		if spikes_out and pip.size_index == 1:
+			pip.hurt(kind)
+			return
+		var can_defeat := pip.size_index >= enemy_class or _stunned
+		var direct_slam := pip.is_slamming()
+		pip.position.y = target.position.y
+		if direct_slam and can_defeat:
+			defeat("slam")
+			pip.finish_slam()
+		else:
+			pip.launch(5.0 if not can_defeat and kind == "turtle" else 2.5)
+			if can_defeat:
+				defeat("stomp")
+			elif not _popup.is_empty():
+				popup_requested.emit(_popup)
+				_popup = ""
+	elif player.intersects(target):
+		if pip.size_index == 2 and enemy_class < 2:
+			defeat("flatten")
+		elif kind == "turtle" and asleep:
+			var half_width := player.size.x / 2.0
+			pip.position.x = target.position.x - half_width if previous_feet.x < position.x \
+				else target.end.x + half_width
+			pip.velocity.x = 0.0
+		else:
+			pip.hurt(kind)
+
+
+func defeat(method: String) -> void:
+	if not alive:
+		return
+	alive = false
+	_art.play(&"hit")
+	_art.animation_finished.connect(_art.hide, CONNECT_ONE_SHOT)
+	defeated.emit(self, method)
+
+
+func _physics_process(delta: float) -> void:
+	if not alive or not is_instance_valid(pip):
+		return
+	_clock += delta
+	match kind:
+		"mushroom":
+			_walk(delta)
+		"turtle":
+			if not asleep:
+				_cycle_spikes()
+
+
+func _cycle_spikes() -> void:
+	var phase := fposmod(_clock, 4.0)
+	var extending := phase >= 3.7
+	var retracting := phase >= 2.0 and phase < 2.15
+	spikes_out = phase < 2.0
+	if extending:
+		_art.play(&"extend")
+		_art.modulate = Color.WHITE if int(phase * 30.0) % 2 == 0 else Color(1.0, 0.5, 0.5)
+	else:
+		_art.modulate = Color.WHITE
+		_art.play(&"retract" if retracting else (&"out" if spikes_out else &"idle"))
+
+
+func _walk(delta: float) -> void:
+	var distance := _speed * delta
+	var front := position + Vector2(_direction * (_hitbox.size.x / 2.0 - 1.0 + distance), -1)
+	if _solid_between(position - Vector2(0, 7), front - Vector2(0, 6)) or (
+			not _solid_between(front, front + Vector2(0, 3))):
+		_direction = -_direction
+		_art.flip_h = _direction > 0.0
+	position.x += _direction * distance
+
+
+func _solid_between(from: Vector2, to: Vector2) -> bool:
+	var ray := PhysicsRayQueryParameters2D.create(from, to, 1)
+	return not get_world_2d().direct_space_state.intersect_ray(ray).is_empty()

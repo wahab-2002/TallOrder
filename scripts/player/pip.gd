@@ -89,6 +89,10 @@ func save_checkpoint(feet: Vector2) -> void:
 	_checkpoint_size = _mega_return_size if mega_time > 0.0 else size_index
 
 
+func checkpoint_x() -> float:
+	return _checkpoint.x
+
+
 func hurt(cause: String = "spikes") -> void:
 	if _invulnerable > 0.0 or shield_time > 0.0 or mega_time > 0.0:
 		return

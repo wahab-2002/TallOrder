@@ -7,10 +7,11 @@ signal points_earned(points: int)
 signal popup_requested(text: String)
 signal growth_collected
 
+const Enemy := preload("res://scripts/level/enemy.gd")
 const SpikeHead := preload("res://scripts/level/spike_head.gd")
 const RideablePlatform := preload("res://scripts/level/rideable_platform.gd")
 const StageOneObject := preload("res://scripts/level/stage_one_object.gd")
-const STAGE_ONE_OBJECTS := ["F", "A", "S", "O", "X", "1", "2", "3", "T", "M", "U"]
+const STAGE_ONE_OBJECTS := ["F", "A", "S", "O", "X", "1", "2", "3", "T"]
 const FRUIT_POINTS := {"a": 100, "c": 200, "s": 300, "o": 500, "b": 500, "k": 500, "p": 1000, "m": 5000}
 
 const AnimationStrips := preload("res://scripts/animation_library.gd")
@@ -28,8 +29,8 @@ const TERRAIN_ORIGIN := [Vector2i(6, 0), Vector2i(6, 4), Vector2i(12, 5), Vector
 const FRUITS := {"a": "Apple", "b": "Bananas", "c": "Cherries", "k": "Kiwi",
 	"m": "Melon", "o": "Orange", "p": "Pineapple", "s": "Strawberry"}
 const PLACEHOLDER_SIZES := {
-	"M": Vector2(32, 32), "P": Vector2(44, 42), "R": Vector2(52, 34),
-	"U": Vector2(88, 52), "K": Vector2(114, 102),
+	"P": Vector2(44, 42), "R": Vector2(52, 34),
+	"K": Vector2(114, 102),
 }
 const OBJECT_KEYS := {"S": "saws", "O": "balls", "E": "elevators", "H": "spike_heads",
 	"_": "falling_platforms", "L": "movers", "X": "fires"}
@@ -53,6 +54,8 @@ var beat_ends: Array[float]
 var beat_ids: Array[String]
 var _spike_heads: Array[SpikeHead]
 var _platforms: Array[RideablePlatform]
+var _enemies: Array[Enemy]
+var _enemy_spawns: Array[Dictionary]
 var _objects: Array[StageOneObject]
 var _stage_number: int
 var _growth_popup: String
@@ -133,6 +136,9 @@ func load_stage(number: int) -> bool:
 		platform.pip = pip
 	for object: StageOneObject in _objects:
 		object.pip = pip
+	for enemy: Enemy in _enemies:
+		enemy.pip = pip
+	pip.died.connect(_reset_enemies)
 	pip.moved.connect(_check_objects)
 	pip.slam_landed.connect(_on_slam)
 	return true
@@ -191,8 +197,14 @@ func _build_beat(beat: Beat, grid: Array[String], stage: int) -> void:
 						fruit_total += 1
 						if symbol == "m":
 							_growth_popup = str(_cell_record(beat, "popups", col, row)["text"])
-					elif symbol in STAGE_ONE_OBJECTS and (stage == 1 or symbol not in ["M", "U"]):
+					elif symbol in STAGE_ONE_OBJECTS:
 						_build_stage_one_object(symbol, top, beat, col, row)
+					elif symbol in ["M", "U"]:
+						var record := _cell_record(beat, "enemies", col, row)
+						var popup := _cell_record(beat, "popups", col, row)
+						_enemy_spawns.append({"record": record, "feet": top + Vector2(8, 16),
+							"beat": beat.settings["id"], "popup": popup.get("text", "")})
+						_spawn_enemy(_enemy_spawns.size() - 1)
 					elif PLACEHOLDER_SIZES.has(symbol):
 						_build_placeholder(symbol, top)
 	for record: Dictionary in beat.settings.get("prompts", []):
@@ -213,7 +225,6 @@ func _build_stage_one_object(symbol: String, top: Vector2, beat: Beat, col: int,
 	var key: String = OBJECT_KEYS.get(symbol, "")
 	match symbol:
 		"F": key = "fans"
-		"M", "U": key = "enemies"
 		"1", "2", "3": key = "boxes"
 	var record := _cell_record(beat, key, col, row)
 	var popup := _cell_record(beat, "popups", col, row)
@@ -250,6 +261,39 @@ func _spawn_box_fruit(kind: String, center: Vector2) -> void:
 			return
 
 
+func _spawn_enemy(index: int) -> Enemy:
+	var spawn := _enemy_spawns[index]
+	var enemy := Enemy.new()
+	enemy.root_index = index
+	enemy.beat_id = spawn["beat"]
+	enemy.pip = pip
+	enemy.setup(spawn["record"], spawn["feet"], spawn["popup"])
+	enemy.defeated.connect(_on_enemy_defeated)
+	enemy.popup_requested.connect(popup_requested.emit)
+	_props.add_child(enemy)
+	_enemies.append(enemy)
+	return enemy
+
+
+func _on_enemy_defeated(node: Node2D, _method: String) -> void:
+	var enemy := node as Enemy
+	points_earned.emit(int(Enemy.POINTS[enemy.kind]))
+
+
+func _reset_enemies(_cause: String) -> void:
+	var first := minf(pip.position.x, pip.checkpoint_x())
+	var last := maxf(pip.position.x, pip.checkpoint_x())
+	for index in _enemy_spawns.size():
+		var feet: Vector2 = _enemy_spawns[index]["feet"]
+		if feet.x < first or feet.x > last:
+			continue
+		for enemy: Enemy in _enemies.duplicate():
+			if enemy.root_index == index:
+				_enemies.erase(enemy)
+				enemy.queue_free()
+		_spawn_enemy(index)
+
+
 func _check_objects(previous_feet: Vector2, approach_y: float) -> void:
 	if pip.size_index >= 2:
 		_break_blocks_on_impact()
@@ -258,7 +302,13 @@ func _check_objects(previous_feet: Vector2, approach_y: float) -> void:
 		if is_instance_valid(object) and absf(object.position.x - feet.x) < 64.0:
 			object.check_player(previous_feet, approach_y)
 			if pip.position.distance_squared_to(feet) > 256.0:
-				break
+				return
+	for enemy: Enemy in _enemies.duplicate():
+		if absf(enemy.position.x - feet.x) >= 96.0:
+			continue
+		enemy.check_player(previous_feet, approach_y)
+		if pip.position != feet:
+			break
 
 
 func _tileset(stage: int) -> TileSet:

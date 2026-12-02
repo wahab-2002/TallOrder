@@ -9,7 +9,6 @@ const Pip := preload("res://scripts/player/pip.gd")
 
 var kind: String
 var pip: Pip
-var turtle_awake: bool
 var _art: AnimatedSprite2D
 var _box: StaticBody2D
 var _hitbox: Rect2
@@ -21,7 +20,6 @@ var _speed: float
 var _arc: float
 var _period: float
 var _chain_texture: Texture2D
-var _direction: float
 var _elapsed: float
 var _return_in: float
 var _used: bool
@@ -104,23 +102,6 @@ func setup(symbol: String, center: Vector2, record: Dictionary, popup: String) -
 			_add_clip(&"bounce", "Traps/Trampoline/Jump (28x28).png", Vector2i(28, 28), false)
 			_art.animation_finished.connect(_art.play.bind(&"idle"))
 			_hitbox = Rect2(-12, -11, 24, 11)
-		"M":
-			_sprite("res://assets/pixel_adventure_2/Enemies/Mushroom/Run (32x32).png",
-				Vector2i(32, 32), Vector2(0, -16))
-			_add_clip(&"hit", "res://assets/pixel_adventure_2/Enemies/Mushroom/Hit.png",
-				Vector2i(32, 32), false)
-			_hitbox = Rect2(-11, -17, 22, 17)
-			_direction = -1.0 if record["facing"] == "left" else 1.0
-			_art.flip_h = _direction > 0.0
-		"U":
-			_sprite("res://assets/pixel_adventure_2/Enemies/Turtle/Idle 1 (44x26).png",
-				Vector2i(44, 26), Vector2(0, -26))
-			_add_clip(&"hit", "res://assets/pixel_adventure_2/Enemies/Turtle/Hit (44x26).png",
-				Vector2i(44, 26), false)
-			_art.scale = Vector2(2, 2)
-			_art.flip_h = record["facing"] == "right"
-			_hitbox = Rect2(-36, -46, 72, 46)
-
 
 func set_draft_edges(left: float, right: float) -> void:
 	_draft.position.x = left
@@ -169,23 +150,6 @@ func _physics_process(delta: float) -> void:
 				_art.play(&"warning")
 			else:
 				_art.play(&"idle")
-		"M":
-			_walk(delta)
-
-
-func _walk(delta: float) -> void:
-	var probe := position + Vector2(_direction * (10.0 + 40.0 * delta), -1)
-	if _solid_between(position - Vector2(0, 7), probe - Vector2(0, 6)) or (
-			not _solid_between(probe, probe + Vector2(0, 3))):
-		_direction = -_direction
-		_art.flip_h = _direction > 0.0
-	position.x += _direction * 40.0 * delta
-
-
-func _solid_between(from: Vector2, to: Vector2) -> bool:
-	var ray := PhysicsRayQueryParameters2D.create(from, to, 1)
-	return not get_world_2d().direct_space_state.intersect_ray(ray).is_empty()
-
 
 func _draw() -> void:
 	if _chain_texture == null:
@@ -217,7 +181,7 @@ func check_player(previous_feet: Vector2, approach_y: float) -> void:
 			var radius := 17.0 if kind == "S" else 13.0
 			if position.distance_squared_to(closest) < radius * radius:
 				pip.hurt("saw" if kind == "S" else "spiked_ball")
-		"T", "M", "U":
+		"T":
 			_check_top_contact(player_box, previous_feet, approach_y)
 		"1", "2", "3":
 			_check_box(previous_feet, approach_y)
@@ -230,34 +194,16 @@ func _hitbox_at_position() -> Rect2:
 func _check_top_contact(player_box: Rect2, previous_feet: Vector2, approach_y: float) -> void:
 	var target := _hitbox_at_position()
 	var aligned := player_box.end.x > target.position.x and player_box.position.x < target.end.x
-	var stomp_limit := target.position.y + (1.0 if kind == "T" else target.size.y * 0.5)
+	var stomp_limit := target.position.y + 1.0
 	if aligned and approach_y > 0.0 and previous_feet.y <= stomp_limit \
 			and pip.position.y >= target.position.y:
 		pip.position.y = target.position.y
-		if kind == "T":
-			_art.play(&"bounce")
-			var heights := [4.0, 7.0, 3.0]
-			var slamming := pip.is_slamming()
-			if slamming:
-				pip.finish_slam()
-			pip.launch(12.0 if slamming else heights[pip.size_index])
-		elif kind == "U" and pip.size_index == 0:
-			pip.launch(5.0)
-			_show_popup()
-		else:
-			pip.launch(2.5)
-			points_earned.emit(100 if kind == "M" else 200)
-			_used = true
-			_art.play(&"hit")
-			_art.animation_finished.connect(queue_free, CONNECT_ONE_SHOT)
-	elif kind != "T" and player_box.intersects(target):
-		if kind == "U" and not turtle_awake:
-			var half_width := player_box.size.x * 0.5
-			pip.position.x = (target.position.x - half_width if previous_feet.x < position.x
-				else target.end.x + half_width)
-			pip.velocity.x = 0.0
-		else:
-			pip.hurt("mushroom" if kind == "M" else "turtle")
+		_art.play(&"bounce")
+		var heights := [4.0, 7.0, 3.0]
+		var slamming := pip.is_slamming()
+		if slamming:
+			pip.finish_slam()
+		pip.launch(12.0 if slamming else heights[pip.size_index])
 
 
 func _check_box(previous_feet: Vector2, approach_y: float) -> void:
