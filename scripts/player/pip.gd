@@ -28,6 +28,7 @@ var largest_size: int = 0
 var hearts: int = 3
 var game_over: bool
 var speed_time: float
+var _afterimage_delay: float
 var shield_time: float
 var mega_time: float
 var max_hearts: int = 3
@@ -248,6 +249,7 @@ func _physics_process(delta: float) -> void:
 			slam_passed_floor = false
 	_measure_jump()
 	_update_animation()
+	_update_afterimage(delta)
 
 
 func _update_fan_bob(delta: float, floating: bool) -> void:
@@ -444,6 +446,26 @@ func _has_room(box: Vector2, center: Vector2) -> bool:
 	query.transform = Transform2D(0.0, center)
 	query.collision_mask = collision_mask
 	return get_world_2d().direct_space_state.intersect_shape(query, 1).is_empty()
+
+
+func _update_afterimage(delta: float) -> void:
+	_afterimage_delay = maxf(0.0, _afterimage_delay - delta)
+	if speed_time <= 0.0 or _afterimage_delay > 0.0 or absf(velocity.x) < 1.0:
+		return
+	_afterimage_delay = 0.06
+	var trail := Sprite2D.new()
+	trail.texture = _sprite.sprite_frames.get_frame_texture(_sprite.animation, _sprite.frame)
+	trail.centered = _sprite.centered
+	trail.offset = _sprite.offset
+	trail.scale = _sprite.scale
+	trail.flip_h = _sprite.flip_h
+	trail.modulate = Color(0.7, 1.0, 0.55, 0.45)
+	trail.z_index = -1
+	add_sibling(trail)
+	trail.global_position = _sprite.global_position
+	var fade := trail.create_tween()
+	fade.tween_property(trail, "modulate:a", 0.0, 0.15)
+	fade.tween_callback(trail.queue_free)
 
 
 func _spawn_dust() -> void:

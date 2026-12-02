@@ -6,6 +6,7 @@ signal stage_cleared
 signal points_earned(points: int)
 signal popup_requested(text: String)
 signal growth_collected
+signal perk_collected(kind: String, message: String)
 signal enemy_defeated(kind: String, method: String, points: int, location: Vector2)
 
 const Enemy := preload("res://scripts/level/enemy.gd")
@@ -533,25 +534,26 @@ func _on_fruit(body: Node2D, fruit: AnimatedSprite2D, sensor: Area2D, symbol: St
 	match symbol:
 		"b":
 			pip.shield_time = 8.0
-			popup_requested.emit("BANANAS: SHIELD")
+			perk_collected.emit("Bananas", "BANANAS: SHIELD!")
 		"k":
 			pip.speed_time = 10.0
-			popup_requested.emit("KIWI: SPEED UP")
+			perk_collected.emit("Kiwi", "KIWI: SPEED UP!")
 		"p":
 			if pip.hearts == pip.max_hearts:
 				pip.max_hearts = mini(5, pip.max_hearts + 1)
-				popup_requested.emit("HEART UP")
+				perk_collected.emit("Pineapple", "HEART UP")
 			else:
-				popup_requested.emit("PINEAPPLE: HEART")
+				perk_collected.emit("Pineapple", "PINEAPPLE: HEART")
 			pip.hearts = mini(pip.max_hearts, pip.hearts + 1)
 		"m":
+			pip.hearts = pip.max_hearts
 			if _stage_number == 4:
 				pip.begin_mega()
+				perk_collected.emit("Mega", _growth_popup)
 			else:
 				pip.largest_size = maxi(pip.largest_size, mini(2, _stage_number))
-			pip.hearts = pip.max_hearts
+				perk_collected.emit("Melon", _growth_popup)
 			growth_collected.emit()
-			popup_requested.emit(_growth_popup)
 
 
 func _on_falling_platform_drop(beat: Beat) -> void:

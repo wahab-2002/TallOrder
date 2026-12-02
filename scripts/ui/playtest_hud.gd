@@ -5,10 +5,16 @@ const FULL_HEART := preload("res://ui/heart_full.png")
 const EMPTY_HEART := preload("res://ui/heart_empty.png")
 const BAND := Color8(24, 22, 38, 210)
 const PIP_IDLE := preload("res://assets/pixel_adventure_1/Main Characters/Ninja Frog/Idle (32x32).png")
+const KIWI := preload("res://assets/pixel_adventure_1/Items/Fruits/Kiwi.png")
+const BANANAS := preload("res://assets/pixel_adventure_1/Items/Fruits/Bananas.png")
+const MELON := preload("res://assets/pixel_adventure_1/Items/Fruits/Melon.png")
 const GOLD := Color8(255, 216, 60)
 
 var score: int
 var lives: int
+var kiwi: float
+var bananas: float
+var mega: float
 var continue_countdown := -1
 var final_score: int
 var final_results: PackedStringArray
@@ -55,6 +61,9 @@ func _ready() -> void:
 
 func _draw() -> void:
 	PixelText.paint(self, "SCORE %06d" % score, Vector2(8, 6))
+	_draw_perk(KIWI, Rect2(9, 9, 14, 14), Vector2(196, 4), kiwi)
+	_draw_perk(BANANAS, Rect2(9, 8, 14, 14), Vector2(252, 4), bananas)
+	_draw_perk(MELON, Rect2(7, 10, 18, 12), Vector2(308, 4), mega)
 	for index in max_hearts:
 		var heart := FULL_HEART if index < hearts else EMPTY_HEART
 		draw_texture(heart, Vector2(463 - (max_hearts - index - 1) * 11, 7))
@@ -99,6 +108,15 @@ func _draw() -> void:
 		for index in final_results.size():
 			_center(final_results[index], 106 + index * 15)
 		_center("Z: PLAY AGAIN", 244)
+
+
+func _draw_perk(icon: Texture2D, crop: Rect2, origin: Vector2, time_ratio: float) -> void:
+	if time_ratio <= 0.0:
+		return
+	draw_texture_rect_region(icon, Rect2(origin, Vector2(14, 14)), crop)
+	var bar := origin + Vector2(17, 6)
+	draw_rect(Rect2(bar, Vector2(32, 6)), Color8(33, 31, 48))
+	draw_rect(Rect2(bar + Vector2.ONE, Vector2(ceilf(30 * time_ratio), 4)), GOLD)
 
 
 func _banner(message: String, y: float) -> void:

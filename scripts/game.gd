@@ -31,6 +31,7 @@ var _past_deaths: int
 var _past_fruit: int
 var _past_fruit_total: int
 var _biggest_size: int
+var _perks_seen: Array[String]
 var _all_sizes: bool
 var _collision_debug: bool
 var _stats_debug: bool
@@ -103,6 +104,7 @@ func _load_stage(number: int, advancing := false) -> void:
 		_past_fruit = 0
 		_past_fruit_total = 0
 		_biggest_size = 0
+		_perks_seen.clear()
 	_biggest_size = maxi(_biggest_size, _stage.pip.size_index)
 	_game_over = false
 	_run_ended = false
@@ -122,6 +124,7 @@ func _load_stage(number: int, advancing := false) -> void:
 	_stage.enemy_defeated.connect(_on_enemy_defeated)
 	_stage.popup_requested.connect(_show_popup)
 	_stage.growth_collected.connect(_on_growth)
+	_stage.perk_collected.connect(_on_perk_collected)
 	_stage.stage_finishing.connect(_on_stage_finishing)
 	_stage.stage_cleared.connect(_on_stage_clear)
 	_stage.pip.hit.connect(_on_hit)
@@ -256,6 +259,14 @@ func _show_popup(message: String) -> void:
 	_record(message, "popup_shown")
 
 
+func _on_perk_collected(kind: String, message: String) -> void:
+	_record(kind, "perk_collected")
+	if kind not in _perks_seen or kind in ["Melon", "Mega", "Pineapple"]:
+		if kind not in _perks_seen:
+			_perks_seen.append(kind)
+		_show_popup(message)
+
+
 func _on_growth() -> void:
 	_freeze = 1.0
 	_hud.flash = 1.0
@@ -375,6 +386,9 @@ func _update_view(delta: float) -> void:
 func _update_hud() -> void:
 	var pip := _stage.pip
 	_hud.lives = _lives
+	_hud.kiwi = pip.speed_time / 10.0
+	_hud.bananas = pip.shield_time / 8.0
+	_hud.mega = pip.mega_time / 12.0
 	_hud.hearts = pip.hearts
 	_hud.max_hearts = pip.max_hearts
 	_hud.size_index = pip.size_index

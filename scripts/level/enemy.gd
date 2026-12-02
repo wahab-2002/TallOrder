@@ -189,7 +189,7 @@ func _physics_process(delta: float) -> void:
 			if not asleep:
 				_cycle_spikes()
 		"plant":
-			if _clock >= _fire_interval and absf(pip.position.x - position.x) < 480.0:
+			if _clock >= _fire_interval:
 				_clock = fmod(_clock, _fire_interval)
 				_fire_seed()
 		"rino":

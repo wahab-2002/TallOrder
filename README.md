@@ -8,7 +8,7 @@ Open `project.godot` in Godot 4.7 and press **F6** with `scenes/game.tscn` open,
 
 The project uses the GL Compatibility renderer. The Windows, macOS, and Linux presets use the matching Godot export templates. The macOS playtest export is written to `export/playtest2/TallOrder.zip`. Unzip it and launch **Tall Order.app**.
 
-The playtest starts in Stage 1. Reach a trophy to see your time, deaths, and fruit count, then press Jump to advance. Losing your last heart returns you to the last checkpoint with full hearts.
+The playtest starts in Stage 1. Reach a trophy to see your time, deaths, and fruit count, then press Jump to advance. You start with three lives. Losing your last heart spends a life and returns you to the last checkpoint with full hearts. At Game Over, press Jump within nine seconds to continue with three lives at a cost of up to 5,000 points.
 
 ## Controls
 
@@ -36,7 +36,7 @@ The editor and debug exports support these debug keys. Release exports disable t
 
 ## Playtest logs
 
-Each attempt writes events to `user://playtest_logs/session_<date_time>.csv`. Clearing the stage adds a matching `_summary.csv` with time, deaths, and hits per beat. The timer excludes pauses and the Melon freeze.
+Combat, perks, extra lives, life losses, and Game Over are included in the event log. Each attempt writes events to `user://playtest_logs/session_<date_time>.csv`. Clearing the stage adds a matching `_summary.csv` with time, deaths, and hits per beat. The timer excludes pauses and the Melon freeze.
 
 | Platform | Log folder |
 | --- | --- |
