@@ -6,7 +6,7 @@ A pixel-art platformer by Abdul Wahab Ahmed. Pip changes size to fit different t
 
 Open `project.godot` in Godot 4.7 and press **F6** with `scenes/game.tscn` open, or press **F5** from any scene. From a terminal at the project root, run `godot --path .`.
 
-The project uses the GL Compatibility renderer. The Windows, macOS, and Linux presets use the matching Godot export templates. The macOS playtest export is written to `export/playtest2/TallOrder.zip`. Unzip it and launch **Tall Order.app**.
+The project uses the GL Compatibility renderer. The Windows, macOS, and Linux presets use the matching Godot export templates. The macOS playtest export is written to `export/playtest3/TallOrder.zip`. Unzip it and launch **Tall Order.app**.
 
 The playtest starts in Stage 1. Reach a trophy to see your time, deaths, and fruit count, then press Jump to advance. You start with three lives. Losing your last heart spends a life and returns you to the last checkpoint with full hearts. At Game Over, press Jump within nine seconds to continue with three lives at a cost of up to 5,000 points.
 
