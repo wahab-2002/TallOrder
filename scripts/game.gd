@@ -19,6 +19,13 @@ var _all_sizes: bool
 var _collision_debug: bool
 var _stats_debug: bool
 var _look_ahead: float
+var _lead_from: float
+var _lead_target: float
+var _lead_elapsed: float
+var _camera_height: float
+var _standing_height: float
+var _was_grounded: bool
+var _reset_camera: bool
 var _shake_time: float
 var _drift: float
 
@@ -49,6 +56,10 @@ func _load_stage(number: int) -> void:
 	_stage = next
 	_fruit = 0
 	_look_ahead = 0.0
+	_lead_target = 0.0
+	_lead_elapsed = 0.6
+	_reset_camera = true
+	_stage.pip.died.connect(_on_respawn_camera)
 	_shake_time = 0.0
 	_stage.show_collision = _collision_debug
 	if _all_sizes:
@@ -168,10 +179,40 @@ func _process(delta: float) -> void:
 			_update_hud()
 
 
+func _on_respawn_camera(_cause: String) -> void:
+	_reset_camera = true
+
+
 func _update_view(delta: float) -> void:
 	var pip := _stage.pip
-	_look_ahead = move_toward(_look_ahead, pip.velocity.x * 0.18, delta * 150.0)
-	var center := pip.position + Vector2(_look_ahead, -60)
+	var direction := signf(pip.velocity.x)
+	if direction != 0.0 and direction != signf(_lead_target):
+		_lead_from = _look_ahead
+		_lead_target = direction * absf(pip.velocity.x) * 0.18
+		_lead_elapsed = 0.0
+	_lead_elapsed = minf(_lead_elapsed + delta, 0.6)
+	_look_ahead = lerpf(_lead_from, _lead_target, smoothstep(0.0, 0.6, _lead_elapsed))
+
+	var feet := pip.position.y
+	var grounded := pip.is_on_floor() and pip.velocity.y >= 0.0
+	if _reset_camera:
+		_camera_height = feet - 60.0
+		_standing_height = _camera_height
+		_reset_camera = false
+	if grounded and not _was_grounded:
+		_standing_height = feet - 60.0
+	_was_grounded = grounded
+	# Keep the landing target while airborne. Edge clearance and fast falls
+	# may move the camera until Pip lands again.
+	var target := _standing_height
+	if not grounded:
+		target = _camera_height
+		var head: float = feet - Pip.BOXES[pip.size_index].y
+		target = clampf(target, feet - (HALF_VIEW.y - 48.0), head + (HALF_VIEW.y - 48.0))
+		if pip.velocity.y > 200.0:
+			target = maxf(target, feet + 128.0 - HALF_VIEW.y)
+	_camera_height = lerpf(_camera_height, target, 1.0 - exp(-10.0 * delta))
+	var center := Vector2(pip.position.x + _look_ahead, _camera_height)
 	_shake_time = maxf(_shake_time - delta, 0.0)
 	if _shake_time > 0.0:
 		center += Vector2.from_angle(_shake_time * 140.0) * 3.0
