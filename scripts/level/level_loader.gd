@@ -58,6 +58,8 @@ var _growth_popup: String
 var _terrain: TileMapLayer
 var _props: Node2D
 var _geometry: Array[Rect2]
+var _blocks: Dictionary[Vector2i, StaticBody2D]
+var _gates: Dictionary[String, Array]
 var _sensors: Array[Area2D]
 var _prompts: Array[Prompt]
 var _active_prompt: Prompt
@@ -128,6 +130,7 @@ func load_stage(number: int) -> bool:
 	for object: StageOneObject in _objects:
 		object.pip = pip
 	pip.moved.connect(_check_objects)
+	pip.slam_landed.connect(_on_slam)
 	return true
 
 
@@ -151,7 +154,14 @@ func _build_beat(beat: Beat, grid: Array[String], stage: int) -> void:
 				"X":
 					_build_stage_one_object(symbol, top, beat, col, row)
 				"=", "B", "D":
-					_build_ledge_or_block(symbol, top)
+					var body := _build_ledge_or_block(symbol, top)
+					if symbol == "B":
+						_blocks[cell] = body
+					elif symbol == "D":
+						var id := str(beat.settings["id"])
+						if not _gates.has(id):
+							_gates[id] = []
+						_gates[id].append(body)
 				"@", "C", "G":
 					_build_marker(symbol, top + Vector2(8, 16), beat.settings)
 				"^", "v":
@@ -226,6 +236,8 @@ func _spawn_box_fruit(kind: String, center: Vector2) -> void:
 
 
 func _check_objects(previous_feet: Vector2, approach_y: float) -> void:
+	if pip.size_index >= 2:
+		_break_blocks_on_impact()
 	var feet := pip.position
 	for object: StageOneObject in _objects:
 		if is_instance_valid(object) and absf(object.position.x - feet.x) < 64.0:
@@ -282,7 +294,7 @@ func _is_ground(grid: Array[String], x: int, y: int) -> bool:
 	return x < 0 or x >= grid[y].length() or grid[y][x] in "#X~%"
 
 
-func _build_ledge_or_block(symbol: String, top: Vector2) -> void:
+func _build_ledge_or_block(symbol: String, top: Vector2) -> StaticBody2D:
 	var dimensions := Vector2(16, 16)
 	if symbol == "=":
 		dimensions.y = 5
@@ -290,15 +302,63 @@ func _build_ledge_or_block(symbol: String, top: Vector2) -> void:
 		region.atlas = TERRAIN
 		region.region = Rect2(272, 16, 16, dimensions.y)
 		_sprite(region, top + dimensions / 2.0)
-	else:
-		_sprite(BLOCK, top + dimensions / 2.0)
 	var body := StaticBody2D.new()
 	body.position = top + dimensions / 2.0
 	body.collision_mask = 0
 	_props.add_child(body)
 	var shape := _add_rectangle(body, dimensions)
 	shape.one_way_collision = symbol == "="
-	_geometry.append(Rect2(top, dimensions))
+	if symbol == "=":
+		_geometry.append(Rect2(top, dimensions))
+	else:
+		var art := Sprite2D.new()
+		art.texture = BLOCK
+		body.add_child(art)
+	return body
+
+
+func _break_blocks_on_impact() -> void:
+	for index in pip.get_slide_collision_count():
+		var impact := pip.get_slide_collision(index)
+		if absf(impact.get_normal().x) < 0.5:
+			continue
+		var body := impact.get_collider() as StaticBody2D
+		if body == null:
+			continue
+		var cell := Vector2i((body.position / TILE).floor())
+		if _blocks.get(cell) != body:
+			continue
+		var player := pip.body_rect()
+		for row in range(floori(player.position.y / TILE), ceili(player.end.y / TILE)):
+			_break_block(Vector2i(cell.x, row))
+
+
+func _on_slam(player: Rect2) -> void:
+	var first_row := floori((player.end.y + 0.2) / TILE)
+	var range_left := floori((player.position.x - 3 * TILE) / TILE)
+	var range_right := ceili((player.end.x + 3 * TILE) / TILE)
+	for row in range(first_row, first_row + 2):
+		for col in range(range_left, range_right):
+			_break_block(Vector2i(col, row))
+	var shockwave := Rect2(Vector2(player.position.x - 3 * TILE, player.end.y - 3 * TILE),
+		Vector2(player.size.x + 6 * TILE, 5 * TILE))
+	for object: StageOneObject in _objects:
+		if is_instance_valid(object) and object.kind in ["1", "2", "3"] \
+				and shockwave.has_point(object.position):
+			object.break_box()
+
+
+func _break_block(cell: Vector2i) -> void:
+	if _blocks.has(cell):
+		_blocks[cell].queue_free()
+		_blocks.erase(cell)
+
+
+# Task 3 calls this after the arena enemy count reaches zero, including split Rocks.
+func open_arena_gate(beat_id: String) -> void:
+	for body: StaticBody2D in _gates.get(beat_id, []):
+		body.queue_free()
+	_gates.erase(beat_id)
 
 
 func _build_marker(symbol: String, feet: Vector2, settings: Dictionary) -> void:
