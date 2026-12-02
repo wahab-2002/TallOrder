@@ -12,6 +12,7 @@ const DUST := preload("res://assets/pixel_adventure_1/Other/Dust Particle.png")
 const SIZE_NAMES := ["Small", "Normal", "Big"]
 const BOXES := [Vector2(14, 22), Vector2(28, 44), Vector2(42, 66)]
 const SPEEDS := [120.0, 150.0, 90.0]
+const MEGA_BOX := Vector2(56, 88)
 const HEIGHTS := [48.0, 64.0, 32.0]
 # Approximate flat-ground travel at full speed, before accounting for edge overlap.
 const JUMP_TRAVEL := [66.0, 91.0, 32.0]
@@ -26,6 +27,7 @@ var largest_size: int = 0
 var hearts: int = 3
 var speed_time: float
 var shield_time: float
+var mega_time: float
 var max_hearts: int = 3
 var playtest_feedback: bool
 var fan_ceiling: float = INF
@@ -56,6 +58,7 @@ var _jump_start: Vector2
 var _jump_peak: float
 var _tracking_jump: bool
 var _size_tween: Tween
+var _mega_return_size: int
 
 @onready var _collision: CollisionShape2D = $CollisionShape2D
 @onready var _sprite: AnimatedSprite2D = $Sprite
@@ -83,11 +86,11 @@ func save_checkpoint(feet: Vector2) -> void:
 	# A marker near a wall can be touched from a position that the saved size fits.
 	var center: Vector2 = feet - Vector2(0.0, BOXES[size_index].y / 2.0)
 	_checkpoint = feet if _has_room(BOXES[size_index], center) else global_position
-	_checkpoint_size = size_index
+	_checkpoint_size = _mega_return_size if mega_time > 0.0 else size_index
 
 
 func hurt(cause: String = "spikes") -> void:
-	if _invulnerable > 0.0 or shield_time > 0.0:
+	if _invulnerable > 0.0 or shield_time > 0.0 or mega_time > 0.0:
 		return
 	hearts -= 1
 	_invulnerable = 1.2
@@ -103,6 +106,7 @@ func _respawn(cause: String) -> void:
 		hearts = max_hearts
 	if _size_tween:
 		_size_tween.kill()
+	mega_time = 0.0
 	var size_changed_on_respawn := size_index != _checkpoint_size
 	_apply_size(_checkpoint_size)
 	global_position = _checkpoint
@@ -127,13 +131,18 @@ func _respawn(cause: String) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if global_position.y - BOXES[size_index].y >= pit_depth:
+	if global_position.y - body_dimensions().y >= pit_depth:
 		hearts -= 1
 		_respawn("pit")
 		return
 
 	speed_time = maxf(speed_time - delta, 0.0)
 	shield_time = maxf(shield_time - delta, 0.0)
+	if mega_time > 0.0:
+		mega_time = maxf(0.0, mega_time - delta)
+		if mega_time == 0.0:
+			_apply_size(_mega_return_size)
+			size_changed.emit(size_index)
 	_invulnerable = maxf(_invulnerable - delta, 0.0)
 	_switch_cooldown = maxf(_switch_cooldown - delta, 0.0)
 	_feedback_time = maxf(_feedback_time - delta, 0.0)
@@ -156,7 +165,7 @@ func _physics_process(delta: float) -> void:
 		_switch_size(size_index + 1, grounded)
 	elif Input.is_action_just_pressed(&"shrink"):
 		_switch_size(size_index - 1, grounded)
-	if size_index == 2 and not grounded and Input.is_action_just_pressed(&"move_down"):
+	if size_index == 2 and mega_time == 0.0 and not grounded and Input.is_action_just_pressed(&"move_down"):
 		_slamming = true
 
 	var speed: float = SPEEDS[size_index] * (1.4 if speed_time > 0.0 else 1.0)
@@ -199,12 +208,12 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	if is_on_wall() or is_on_floor():
 		_kick_remaining = 0.0
-	global_position.x = clampf(global_position.x, left_bound + BOXES[size_index].x / 2.0,
-		right_bound - BOXES[size_index].x / 2.0)
+	var half_width := body_dimensions().x / 2.0
+	global_position.x = clampf(global_position.x, left_bound + half_width, right_bound - half_width)
 	moved.emit(previous_feet, approach_y)
 	if is_on_floor() and _slamming:
 		_slamming = false
-		var box: Vector2 = BOXES[size_index]
+		var box := body_dimensions()
 		slam_landed.emit(Rect2(global_position - Vector2(box.x / 2.0, box.y), box))
 	_measure_jump()
 	_update_animation()
@@ -220,8 +229,22 @@ func _update_fan_bob(delta: float, floating: bool) -> void:
 	_sprite.offset.y = -32.0 + pixels / _sprite.scale.y
 
 
+func begin_mega() -> void:
+	_mega_return_size = size_index
+	mega_time = 12.0
+	_slamming = false
+	if _size_tween:
+		_size_tween.kill()
+	_apply_size(2)
+	size_changed.emit(size_index)
+
+
+func body_dimensions() -> Vector2:
+	return MEGA_BOX if mega_time > 0.0 else BOXES[size_index]
+
+
 func body_rect() -> Rect2:
-	var dimensions: Vector2 = BOXES[size_index]
+	var dimensions := body_dimensions()
 	return Rect2(position - Vector2(dimensions.x * 0.5, dimensions.y), dimensions)
 
 
@@ -315,7 +338,7 @@ func _update_animation() -> void:
 
 
 func _switch_size(next_size: int, grounded: bool) -> void:
-	if _switch_cooldown > 0.0 or next_size < 0 or next_size > largest_size:
+	if mega_time > 0.0 or _switch_cooldown > 0.0 or next_size < 0 or next_size > largest_size:
 		return
 
 	var old_box: Vector2 = BOXES[size_index]
@@ -354,16 +377,17 @@ func _switch_size(next_size: int, grounded: bool) -> void:
 
 func _apply_size(new_size: int) -> void:
 	size_index = new_size
-	var box: Vector2 = BOXES[new_size]
+	var box := body_dimensions()
 	var rectangle := _collision.shape as RectangleShape2D
 	rectangle.size = box
 	_collision.position.y = -box.y / 2.0
-	_sprite.scale = Vector2.ONE * (new_size + 1)
+	var art_scale := 4.0 if mega_time > 0.0 else new_size + 1.0
+	_sprite.scale = Vector2.ONE * art_scale
 	# The source sheet reaches the last pixel row. Anchor the bottom throughout scaling.
 	_sprite.position.y = 0.0
 	_sprite.centered = false
 	_sprite.offset = Vector2(-16.0, -32.0)
-	_feedback.position.y = -32.0 * (new_size + 1) - 17.0
+	_feedback.position.y = -32.0 * art_scale - 17.0
 
 
 func _has_room(box: Vector2, center: Vector2) -> bool:

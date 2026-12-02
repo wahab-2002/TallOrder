@@ -114,11 +114,11 @@ func _record(detail: String, event: String) -> void:
 
 
 func _on_size_changed(size_index: int) -> void:
-	_record(Pip.SIZE_NAMES[size_index], "size_change")
+	_record("Mega" if _stage.pip.mega_time > 0.0 else Pip.SIZE_NAMES[size_index], "size_change")
 
 
 func _add_score(points: int) -> void:
-	_hud.score += points
+	_hud.score += points * (2 if _stage.pip.mega_time > 0.0 else 1)
 
 
 func _show_popup(message: String) -> void:
@@ -190,7 +190,8 @@ func _update_view(delta: float) -> void:
 		_lead_from = _look_ahead
 		_lead_target = direction * absf(pip.velocity.x) * 0.18
 		_lead_elapsed = 0.0
-	_lead_elapsed = minf(_lead_elapsed + delta, 0.6)
+	if direction != 0.0:
+		_lead_elapsed = minf(_lead_elapsed + delta, 0.6)
 	_look_ahead = lerpf(_lead_from, _lead_target, smoothstep(0.0, 0.6, _lead_elapsed))
 
 	var feet := pip.position.y
@@ -204,13 +205,13 @@ func _update_view(delta: float) -> void:
 	_was_grounded = grounded
 	# Keep the landing target while airborne. Edge clearance and fast falls
 	# may move the camera until Pip lands again.
-	var target := _standing_height
-	if not grounded:
-		target = _camera_height
-		var head: float = feet - Pip.BOXES[pip.size_index].y
-		target = clampf(target, feet - (HALF_VIEW.y - 48.0), head + (HALF_VIEW.y - 48.0))
-		if pip.velocity.y > 200.0:
-			target = maxf(target, feet + 128.0 - HALF_VIEW.y)
+	var head := feet - pip.body_dimensions().y
+	var margin := HALF_VIEW.y - 48.0
+	var target := _standing_height if grounded else _camera_height
+	target = clampf(target, feet - margin, head + margin)
+	if pip.velocity.y > 200.0:
+		# Aim ahead so the easing can keep up with the falling player.
+		target = maxf(target, feet + 128.0 - HALF_VIEW.y + pip.velocity.y * 0.1)
 	_camera_height = lerpf(_camera_height, target, 1.0 - exp(-10.0 * delta))
 	var center := Vector2(pip.position.x + _look_ahead, _camera_height)
 	_shake_time = maxf(_shake_time - delta, 0.0)

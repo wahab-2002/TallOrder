@@ -458,7 +458,10 @@ func _on_fruit(body: Node2D, fruit: AnimatedSprite2D, sensor: Area2D, symbol: St
 				popup_requested.emit("PINEAPPLE: HEART")
 			pip.hearts = mini(pip.max_hearts, pip.hearts + 1)
 		"m":
-			pip.largest_size = maxi(pip.largest_size, mini(2, _stage_number))
+			if _stage_number == 4:
+				pip.begin_mega()
+			else:
+				pip.largest_size = maxi(pip.largest_size, mini(2, _stage_number))
 			pip.hearts = pip.max_hearts
 			growth_collected.emit()
 			popup_requested.emit(_growth_popup)
@@ -573,5 +576,5 @@ func _draw() -> void:
 		var rectangle := collider.shape as RectangleShape2D
 		draw_rect(Rect2(area.position - rectangle.size / 2.0, rectangle.size),
 			Color(1.0, 0.5, 0.15, 0.85), false)
-	var box: Vector2 = Pip.BOXES[pip.size_index]
+	var box := pip.body_dimensions()
 	draw_rect(Rect2(pip.position - Vector2(box.x / 2.0, box.y), box), Color.YELLOW, false)
