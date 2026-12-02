@@ -14,7 +14,7 @@ const BOXES := [Vector2(14, 22), Vector2(28, 44), Vector2(42, 66)]
 const SPEEDS := [120.0, 150.0, 90.0]
 const HEIGHTS := [48.0, 64.0, 32.0]
 # Approximate flat-ground travel at full speed, before accounting for edge overlap.
-const JUMP_TRAVEL := [77.0, 91.0, 32.0]
+const JUMP_TRAVEL := [66.0, 91.0, 32.0]
 const APEX_SPEED := 24.0
 const APEX_GRAVITY := 0.5
 const FALL_GRAVITY := 1.4
