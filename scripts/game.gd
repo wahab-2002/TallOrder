@@ -1,6 +1,7 @@
 extends Node2D
 
 const ArcadeScreen := preload("res://scripts/ui/arcade_screen.gd")
+const ArcadeAudio := preload("res://scripts/arcade_audio.gd")
 const ArcadeSave := preload("res://scripts/arcade_save.gd")
 const CRT := preload("res://scripts/ui/crt.gdshader")
 const Screen := ArcadeScreen.Screen
@@ -23,6 +24,9 @@ var _stage_points: int
 var _stage_damaged: bool
 var _stage_start: Dictionary
 var _tally_step: int
+var _audio: ArcadeAudio
+var _hit_stop: float
+var _rank_played: bool
 var _menu_axis := Vector2i.ZERO
 var _hud: PlaytestHUD
 var _log: PlaytestLog
@@ -71,6 +75,8 @@ func _ready() -> void:
 	_hud = PlaytestHUD.new()
 	$HUD.add_child(_hud)
 	_save.load_all()
+	_audio = ArcadeAudio.new()
+	add_child(_audio)
 	_arcade = ArcadeScreen.new()
 	_arcade.settings = _save.settings
 	_arcade.scores = _save.scores
@@ -141,11 +147,14 @@ func _load_stage(number: int, advancing := false) -> void:
 	_hud.prompt = ""
 	_hud.popup = ""
 	_freeze = 0.0
+	_hit_stop = 0.0
 	_popup_time = 0.0
 	_finishing = false
 	_cleared = false
 	_log = PlaytestLog.new()
 	_log.start(_stage.beat_ids)
+	_stage.sound_requested.connect(_audio.cue)
+	_stage.pip.sound_requested.connect(_audio.cue)
 	_stage.points_earned.connect(_add_score)
 	_stage.enemy_defeated.connect(_on_enemy_defeated)
 	_stage.popup_requested.connect(_show_popup)
@@ -215,6 +224,10 @@ func _on_enemy_defeated(kind: String, method: String, points: int, location: Vec
 	_combo = mini(8, _combo + 1)
 	_combo_idle = 0.0
 	_defeats += 1
+	_audio.cue("defeat", 1.0 + 0.09 * (_combo - 1))
+	if method == "stomp" and _arcade.screen == Screen.PLAY:
+		_hit_stop = 0.06
+		get_tree().paused = true
 	_best_combo = maxi(_best_combo, _combo)
 	var earned := points * _combo
 	_add_score(earned)
@@ -226,6 +239,7 @@ func _on_enemy_defeated(kind: String, method: String, points: int, location: Vec
 
 func _award_life(reason: String) -> void:
 	_lives += 1
+	_audio.cue("life")
 	_record(reason, "1up")
 	_show_popup("1UP!")
 
@@ -238,12 +252,14 @@ func _on_death(cause: String) -> void:
 
 func _on_hit(cause: String) -> void:
 	_stage_damaged = true
+	_audio.cue("hurt")
 	_combo = 0
 	_record(cause, "hit")
 
 
 func _on_life_lost(cause: String) -> void:
 	_lives -= 1
+	_audio.cue("death")
 	_record("%s, %d remaining" % [cause, _lives], "life_lost")
 	if _lives > 0:
 		return
@@ -271,6 +287,7 @@ func _continue_run() -> void:
 func _finish_run() -> void:
 	_run_ended = true
 	_game_over = false
+	_rank_played = false
 	_arcade.rank = _rank(_hud.score)
 	var elapsed := int(_past_seconds + _log.seconds)
 	_arcade.stat_values = PackedStringArray([
@@ -303,6 +320,10 @@ func _show_popup(message: String) -> void:
 
 func _on_perk_collected(kind: String, message: String) -> void:
 	_record(kind, "perk_collected")
+	if kind == "Pineapple":
+		_audio.cue("heart")
+	elif kind in ["Kiwi", "Bananas"]:
+		_audio.cue("perk")
 	if kind not in _perks_seen or kind in ["Melon", "Mega", "Pineapple"]:
 		if kind not in _perks_seen:
 			_perks_seen.append(kind)
@@ -311,6 +332,7 @@ func _on_perk_collected(kind: String, message: String) -> void:
 
 func _on_growth() -> void:
 	_freeze = 2.0
+	_audio.cue("growth")
 	_arcade.growth_text = "MEGA!" if _stage.pip.mega_time > 0.0 else (
 		"NORMAL SIZE UNLOCKED" if _stage_number == 1 else "BIG SIZE UNLOCKED")
 	_show_screen(Screen.GROWTH)
@@ -324,6 +346,7 @@ func _on_stage_finishing() -> void:
 
 func _on_stage_clear() -> void:
 	_cleared = true
+	_audio.cue("clear")
 	var time_bonus := mini(3000, maxi(0, floori(PAR[_stage_number - 1] - _log.seconds)) * 100)
 	var no_hit := 0 if _stage_damaged else 5000
 	var fruit_percent := floori(100.0 * _fruit / maxi(1, _stage.fruit_total))
@@ -348,6 +371,7 @@ func _count_fruit() -> void:
 
 
 func _on_slam(_landing_rectangle: Rect2) -> void:
+	_audio.cue("slam")
 	_shake_time = 0.25
 
 
@@ -372,7 +396,23 @@ func _process(delta: float) -> void:
 			_freeze = maxf(0.0, _freeze - delta)
 			if _freeze == 0.0:
 				_show_screen(Screen.PLAY)
+		Screen.TALLY:
+			var stepped := 0
+			for index in _arcade.tally_values.size():
+				stepped += _arcade.tally_shown(index)
+			if stepped / 100 > _tally_step / 100:
+				_audio.cue("tick")
+				_tally_step = stepped
+		Screen.SCORECARD:
+			if not _rank_played and _arcade.age >= 1.5:
+				_audio.cue("rank")
+				_rank_played = true
 		Screen.PLAY:
+			if _hit_stop > 0.0:
+				_hit_stop = maxf(0.0, _hit_stop - delta)
+				if _hit_stop == 0.0:
+					get_tree().paused = false
+			_audio.set_perk_pitch(_stage.pip.shield_time > 0.0, _stage.pip.mega_time > 0.0)
 			_update_view(delta)
 			_hud.update_combos(delta, _stage.get_global_transform_with_canvas())
 			_hud.update_prompt(delta)
@@ -464,12 +504,20 @@ func _show_screen(screen: ArcadeScreen.Screen, wipe := false) -> void:
 	_arcade.high_score = _save.high_score()
 	_arcade.show_screen(screen)
 	_arcade.opening_wipe = wipe
-	get_tree().paused = screen != Screen.PLAY
+	get_tree().paused = screen != Screen.PLAY or _hit_stop > 0.0
+	if screen in [Screen.INTRO, Screen.PLAY, Screen.TALLY, Screen.GAME_OVER, Screen.GROWTH]:
+		_audio.play_music(ArcadeAudio.STAGE_TRACKS[_stage_number - 1])
+	elif screen in [Screen.SCORECARD, Screen.CREDITS, Screen.INITIALS]:
+		_audio.play_music(ArcadeAudio.ENDING)
+	elif screen != Screen.PAUSE and not (screen in [Screen.SETTINGS, Screen.CONTROLS]
+			and _return_from_settings == Screen.PAUSE):
+		_audio.play_music(ArcadeAudio.TITLE)
 	_hud.visible = screen in [Screen.PLAY, Screen.PAUSE]
 	_stats.visible = _stats_debug and screen == Screen.PLAY
 
 
 func _apply_settings() -> void:
+	_audio.set_volumes(_save.settings["music"], _save.settings["sound"])
 	_crt.visible = _save.settings["crt"]
 	if DisplayServer.get_name() != "headless":
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN
@@ -552,10 +600,16 @@ func _unhandled_input(event: InputEvent) -> void:
 	var back := event.is_action_pressed(&"grow")
 	if _arcade.screen == Screen.PLAY:
 		if start and not _finishing:
+			_audio.cue("pause")
 			_show_screen(Screen.PAUSE)
 			get_viewport().set_input_as_handled()
 		return
 	var axis := _navigation(event)
+	if axis != Vector2i.ZERO and _arcade.screen in [Screen.MENU, Screen.HERO, Screen.PRACTICE,
+			Screen.PAUSE, Screen.SETTINGS, Screen.INITIALS]:
+		_audio.cue("cursor")
+	elif accept or start or back:
+		_audio.cue("select")
 	match _arcade.screen:
 		Screen.TITLE:
 			if accept or start:
@@ -663,8 +717,12 @@ func _select_menu() -> void:
 		0:
 			_practice = false
 			_debug_run = false
+			_all_sizes = false
 			_show_screen(Screen.HERO, true)
-		1: _show_screen(Screen.PRACTICE, true)
+		1:
+			_all_sizes = false
+			_debug_run = false
+			_show_screen(Screen.PRACTICE, true)
 		2:
 			_arcade.attract = false
 			_show_screen(Screen.SCORES, true)

@@ -1,5 +1,6 @@
 extends Node2D
 
+signal sound_requested(name: String, pitch: float)
 signal defeated(enemy: Node2D, method: String)
 
 const PlantSeed := preload("res://scripts/level/plant_seed.gd")
@@ -273,6 +274,8 @@ func _fire_seed() -> void:
 	seed.speed = _speed * _direction
 	seed.position = Vector2(_direction * 14.0, -30.0)
 	add_child(seed)
+	if absf(pip.position.x - position.x) < 240.0:
+		sound_requested.emit("seed", 1.25)
 	_art.play(&"attack")
 
 

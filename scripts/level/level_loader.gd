@@ -1,6 +1,7 @@
 extends Node2D
 
 signal fruit_collected
+signal sound_requested(name: String, pitch: float)
 signal stage_finishing
 signal stage_cleared
 signal points_earned(points: int)
@@ -164,12 +165,14 @@ func _build_beat(beat: Beat, grid: Array[String], stage: int) -> void:
 							platform.setup(symbol, top, record)
 						if symbol == "_":
 							platform.dropped_under_normal.connect(_on_falling_platform_drop.bind(beat))
+						platform.sound_requested.connect(sound_requested.emit)
 						_props.add_child(platform)
 						_platforms.append(platform)
 				"H":
 					var spike_head := SpikeHead.new()
 					spike_head.setup(top.x + 8.0, beat.offset * TILE, FLOOR_Y,
 						_object_record(beat, symbol, col, row))
+					spike_head.sound_requested.connect(sound_requested.emit)
 					_props.add_child(spike_head)
 					_spike_heads.append(spike_head)
 				"X":
@@ -244,6 +247,7 @@ func _build_stage_one_object(symbol: String, top: Vector2, beat: Beat, col: int,
 		object.set_draft_edges((beat.offset + left) * TILE, (beat.offset + right) * TILE)
 	object.points_earned.connect(points_earned.emit)
 	object.popup_requested.connect(popup_requested.emit)
+	object.sound_requested.connect(sound_requested.emit)
 	object.fruit_released.connect(_spawn_box_fruit)
 	_props.add_child(object)
 	_objects.append(object)
@@ -272,6 +276,7 @@ func _add_enemy(index: int, record: Dictionary, feet: Vector2, popup := "") -> E
 	enemy.setup(record, feet, popup)
 	enemy.defeated.connect(_on_enemy_defeated)
 	enemy.popup_requested.connect(popup_requested.emit)
+	enemy.sound_requested.connect(sound_requested.emit)
 	_props.add_child(enemy)
 	_enemies.append(enemy)
 	return enemy
@@ -455,6 +460,7 @@ func _break_block(cell: Vector2i) -> void:
 		_blocks[cell].queue_free()
 		_blocks.erase(cell)
 		points_earned.emit(20)
+		sound_requested.emit("block", 1.0)
 
 
 func open_arena_gate(beat_id: String) -> void:
@@ -502,6 +508,7 @@ func _on_marker(body: Node2D, symbol: String, sprite: AnimatedSprite2D, sensor: 
 	sensor.set_deferred("monitoring", false)
 	if symbol == "C":
 		pip.save_checkpoint(feet)
+		sound_requested.emit("checkpoint", 1.0)
 		points_earned.emit(500)
 		sprite.play(&"out")
 		sprite.animation_finished.connect(sprite.play.bind(&"flag"), CONNECT_ONE_SHOT)
@@ -532,6 +539,8 @@ func _on_fruit(body: Node2D, fruit: AnimatedSprite2D, sensor: Area2D, symbol: St
 	fruit.play(&"collected")
 	fruit.animation_finished.connect(fruit.queue_free, CONNECT_ONE_SHOT)
 	fruit_collected.emit()
+	if symbol in "acso":
+		sound_requested.emit("fruit", 1.0)
 	points_earned.emit(int(FRUIT_POINTS[symbol]))
 	match symbol:
 		"b":

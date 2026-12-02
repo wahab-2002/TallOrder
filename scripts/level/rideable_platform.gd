@@ -1,6 +1,8 @@
 extends AnimatableBody2D
 
 signal dropped_under_normal
+signal sound_requested(name: String, pitch: float)
+const ArcadeAudio := preload("res://scripts/arcade_audio.gd")
 
 const AnimationStrips := preload("res://scripts/animation_library.gd")
 const Pip := preload("res://scripts/player/pip.gd")
@@ -23,6 +25,14 @@ var _fall_time: float
 var _art: AnimatedSprite2D
 var _collider: CollisionShape2D
 var _dimensions: Vector2
+
+
+var _ambient: AudioStreamPlayer2D
+
+
+func _ready() -> void:
+	if _elevator:
+		_ambient = ArcadeAudio.ambient(self, "grind")
 
 
 func setup(symbol: String, top_left: Vector2, record: Dictionary) -> void:
@@ -77,12 +87,15 @@ func _physics_process(delta: float) -> void:
 		_update_falling(delta)
 		return
 	if _elevator:
+		var previous := position.y
 		if _slam_pending:
 			position.y = _bottom_limit
 			_slam_pending = false
+			sound_requested.emit("crash", 0.9)
 		elif pip.stands_on(self):
 			var target := _bottom_limit if pip.size_index >= 2 else _top_limit
 			position.y = move_toward(position.y, target, _speed * delta)
+		ArcadeAudio.set_ambient(_ambient, previous != position.y)
 		return
 	var distance := _start.distance_to(_end)
 	if distance > 0.0:

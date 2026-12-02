@@ -1,10 +1,12 @@
 extends Node2D
 
+signal sound_requested(name: String, pitch: float)
 signal points_earned(points: int)
 signal fruit_released(fruit: String, center: Vector2)
 signal popup_requested(text: String)
 
 const AnimationStrips := preload("res://scripts/animation_library.gd")
+const ArcadeAudio := preload("res://scripts/arcade_audio.gd")
 const Pip := preload("res://scripts/player/pip.gd")
 
 var kind: String
@@ -30,6 +32,16 @@ var _box_hits: int
 var _fire_off: float
 var _fire_on: float
 var _fire_warning: float
+
+
+var _ambient: AudioStreamPlayer2D
+
+
+func _ready() -> void:
+	var cue: String = {"F": "fan", "S": "saw", "X": "fire"}.get(kind, "")
+	if not cue.is_empty():
+		_ambient = ArcadeAudio.ambient(self, cue)
+		ArcadeAudio.set_ambient(_ambient, kind != "X")
 
 
 func setup(symbol: String, center: Vector2, record: Dictionary, popup: String) -> void:
@@ -144,6 +156,7 @@ func _physics_process(delta: float) -> void:
 			queue_redraw()
 		"X":
 			var phase := fposmod(_elapsed, _fire_off + _fire_on)
+			ArcadeAudio.set_ambient(_ambient, phase >= _fire_off)
 			if phase >= _fire_off:
 				_art.play(&"fire")
 			elif phase >= _fire_off - _fire_warning:
@@ -172,6 +185,7 @@ func check_player(previous_feet: Vector2, approach_y: float) -> void:
 			if _return_in == 0.0 and player_box.intersects(_hitbox_at_position()):
 				_return_in = 3.0
 				_art.play(&"hit")
+				sound_requested.emit("arrow", 1.0)
 				pip.launch(4.0)
 		"X":
 			if _art.animation == &"fire" and player_box.intersects(_hitbox_at_position()):
@@ -199,6 +213,7 @@ func _check_top_contact(player_box: Rect2, previous_feet: Vector2, approach_y: f
 			and pip.position.y >= target.position.y:
 		pip.position.y = target.position.y
 		_art.play(&"bounce")
+		sound_requested.emit("trampoline", 1.0)
 		var heights := [4.0, 7.0, 3.0]
 		var slamming := pip.is_slamming()
 		if slamming:
@@ -238,6 +253,7 @@ func break_box() -> void:
 	_box.queue_free()
 	_art.play(&"break")
 	points_earned.emit(50)
+	sound_requested.emit("box", 1.0)
 	for index in _drops:
 		fruit_released.emit(_drop_kind, position + Vector2((index - (_drops - 1) * 0.5) * 18.0, -36))
 

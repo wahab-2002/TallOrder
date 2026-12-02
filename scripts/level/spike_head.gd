@@ -1,5 +1,8 @@
 extends Node2D
 
+signal sound_requested(name: String, pitch: float)
+const ArcadeAudio := preload("res://scripts/arcade_audio.gd")
+
 const Pip := preload("res://scripts/player/pip.gd")
 const AnimationStrips := preload("res://scripts/animation_library.gd")
 const ART := "Traps/Spike Head/"
@@ -21,6 +24,11 @@ var _timer: float
 var _wave: bool
 var _wave_armed := true
 var _art: AnimatedSprite2D
+var _ambient: AudioStreamPlayer2D
+
+
+func _ready() -> void:
+	_ambient = ArcadeAudio.ambient(self, "grind")
 
 
 func setup(center_x: float, beat_left: float, floor_y: float, record: Dictionary) -> void:
@@ -77,6 +85,8 @@ func _physics_process(delta: float) -> void:
 				_phase = Phase.LANDED
 				_timer = _wait
 				_art.play(&"land")
+				if absf(pip.position.x - position.x) < 240.0:
+					sound_requested.emit("crash", 0.8)
 		Phase.LANDED:
 			_timer -= delta
 			if _timer <= 0.0:
@@ -86,6 +96,7 @@ func _physics_process(delta: float) -> void:
 			position.y = move_toward(position.y, _rest.y, _rise_speed * delta)
 			if position.y == _rest.y:
 				_phase = Phase.WAITING
+	ArcadeAudio.set_ambient(_ambient, _phase in [Phase.DROPPING, Phase.RISING])
 	var hurtbox := Rect2(position - Vector2(24, 50), Vector2(48, 50))
 	if hurtbox.intersects(player):
 		pip.hurt("spike_head")

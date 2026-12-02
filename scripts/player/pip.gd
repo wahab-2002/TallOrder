@@ -6,6 +6,7 @@ signal hit(cause: String)
 signal died(cause: String)
 signal size_changed(new_size: int)
 signal no_room
+signal sound_requested(name: String, pitch: float)
 signal life_lost(cause: String)
 
 const AnimationStrips := preload("res://scripts/animation_library.gd")
@@ -64,6 +65,7 @@ var _jump_start: Vector2
 var _jump_peak: float
 var _tracking_jump: bool
 var _size_tween: Tween
+var _jump_tween: Tween
 var _mega_return_size: int
 
 @onready var _collision: CollisionShape2D = $CollisionShape2D
@@ -244,6 +246,9 @@ func _physics_process(delta: float) -> void:
 	var half_width := body_dimensions().x / 2.0
 	global_position.x = clampf(global_position.x, left_bound + half_width, right_bound - half_width)
 	moved.emit(previous_feet, approach_y)
+	if is_on_floor() and not grounded and approach_y > 40.0 and not _launched:
+		sound_requested.emit("land_big" if size_index == 2 else "land", 1.0)
+		_spawn_dust()
 	if is_on_floor() and _slamming:
 		finish_slam()
 		if not _slamming:
@@ -335,20 +340,37 @@ func _update_jump(grounded: bool, wall: float, gravity: float) -> void:
 		if _coyote > 0.0:
 			_coyote = 0.0
 			_start_jump(HEIGHTS[size_index], gravity)
+			sound_requested.emit("jump", [1.3, 1.0, 0.75][size_index])
+			_jump_stretch()
 		elif size_index == 1 and not grounded and wall != 0.0 and wall != _last_wall:
 			_last_wall = wall
 			_kick_direction = wall
 			_kick_remaining = WALL_KICK_DISTANCE
 			_start_jump(HEIGHTS[size_index], gravity, &"Wall Jump")
+			sound_requested.emit("wall_jump", 1.1)
+			_jump_stretch()
 		elif size_index == 0 and not grounded and _can_double:
 			_can_double = false
 			_start_jump(40.0, gravity, &"Double Jump")
+			sound_requested.emit("double_jump", 1.25)
+			_jump_stretch()
 
 	if not Input.is_action_pressed(&"jump") and _jump_cut_speed > 0.0:
 		var remaining_speed := maxf(0.0, velocity.y * velocity.y - _jump_cut_speed * _jump_cut_speed / 2.0)
 		if velocity.y < 0.0:
 			velocity.y = -sqrt(remaining_speed)
 		_jump_cut_speed = 0.0
+
+
+func _jump_stretch() -> void:
+	if _size_tween and _size_tween.is_running():
+		return
+	if _jump_tween:
+		_jump_tween.kill()
+	var base := Vector2.ONE * (4.0 if mega_time > 0.0 else size_index + 1.0)
+	_sprite.scale = base * Vector2(0.9, 1.1)
+	_jump_tween = create_tween()
+	_jump_tween.tween_property(_sprite, "scale", base, 0.12)
 
 
 func _start_jump(height: float, gravity: float, clip: StringName = &"Jump") -> void:
@@ -383,7 +405,10 @@ func _update_animation() -> void:
 
 
 func _switch_size(next_size: int, grounded: bool) -> void:
-	if mega_time > 0.0 or _switch_cooldown > 0.0 or next_size < 0 or next_size > largest_size:
+	if mega_time > 0.0 or _switch_cooldown > 0.0 or next_size < 0:
+		return
+	if next_size > largest_size:
+		sound_requested.emit("locked", 1.0)
 		return
 
 	var old_box: Vector2 = BOXES[size_index]
@@ -392,6 +417,7 @@ func _switch_size(next_size: int, grounded: bool) -> void:
 	if not grounded:
 		new_feet.y += (new_box.y - old_box.y) / 2.0
 	if next_size > size_index and not _has_room(new_box, new_feet - Vector2(0, new_box.y / 2.0)):
+		sound_requested.emit("locked", 0.8)
 		_no_room_count += 1
 		_feedback.text = "NO ROOM" if _no_room_count <= 3 else ""
 		_feedback_time = 0.65
@@ -399,6 +425,9 @@ func _switch_size(next_size: int, grounded: bool) -> void:
 			no_room.emit()
 		return
 
+	if _jump_tween:
+		_jump_tween.kill()
+	sound_requested.emit("grow" if next_size > size_index else "shrink", 1.0)
 	var old_scale := _sprite.scale
 	var sprite_y := global_position.y - new_feet.y
 	global_position = new_feet
@@ -422,6 +451,8 @@ func _switch_size(next_size: int, grounded: bool) -> void:
 
 
 func _apply_size(new_size: int) -> void:
+	if _jump_tween:
+		_jump_tween.kill()
 	size_index = new_size
 	var box := body_dimensions()
 	var rectangle := _collision.shape as RectangleShape2D
