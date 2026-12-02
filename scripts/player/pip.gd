@@ -29,6 +29,8 @@ var playtest_feedback: bool
 var fan_ceiling: float = INF
 var _launched: bool
 var _fan_fall_speed: float
+var _fan_bob_phase: float
+var _fan_bob_weight: float
 var left_bound: float
 var right_bound: float
 var pit_depth: float = 640.0
@@ -104,6 +106,8 @@ func _respawn(cause: String) -> void:
 	if size_changed_on_respawn:
 		size_changed.emit(size_index)
 	_launched = false
+	fan_ceiling = INF
+	_fan_bob_weight = 0.0
 	velocity = Vector2.ZERO
 	_slamming = false
 	_tracking_jump = false
@@ -182,6 +186,7 @@ func _physics_process(delta: float) -> void:
 			_fan_fall_speed = 0.0
 	else:
 		_fan_fall_speed = maxf(0.0, velocity.y * 0.25)
+	_update_fan_bob(delta, fan_ceiling != INF and size_index == 0)
 	fan_ceiling = INF
 
 	var previous_feet := global_position
@@ -198,6 +203,16 @@ func _physics_process(delta: float) -> void:
 		slam_landed.emit(Rect2(global_position - Vector2(box.x / 2.0, box.y), box))
 	_measure_jump()
 	_update_animation()
+
+
+func _update_fan_bob(delta: float, floating: bool) -> void:
+	_fan_bob_weight = move_toward(_fan_bob_weight, 1.0 if floating else 0.0, delta / 0.15)
+	if _fan_bob_weight == 0.0:
+		_fan_bob_phase = 0.0
+	else:
+		_fan_bob_phase = fposmod(_fan_bob_phase + delta * TAU / 0.8, TAU)
+	var pixels := roundf(sin(_fan_bob_phase) * 2.0 * smoothstep(0.0, 1.0, _fan_bob_weight))
+	_sprite.offset.y = -32.0 + pixels / _sprite.scale.y
 
 
 func body_rect() -> Rect2:
