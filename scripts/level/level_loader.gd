@@ -29,7 +29,6 @@ const TERRAIN_ORIGIN := [Vector2i(6, 0), Vector2i(6, 4), Vector2i(12, 5), Vector
 const FRUITS := {"a": "Apple", "b": "Bananas", "c": "Cherries", "k": "Kiwi",
 	"m": "Melon", "o": "Orange", "p": "Pineapple", "s": "Strawberry"}
 const PLACEHOLDER_SIZES := {
-	"R": Vector2(52, 34),
 	"K": Vector2(114, 102),
 }
 const OBJECT_KEYS := {"S": "saws", "O": "balls", "E": "elevators", "H": "spike_heads",
@@ -199,7 +198,7 @@ func _build_beat(beat: Beat, grid: Array[String], stage: int) -> void:
 							_growth_popup = str(_cell_record(beat, "popups", col, row)["text"])
 					elif symbol in STAGE_ONE_OBJECTS:
 						_build_stage_one_object(symbol, top, beat, col, row)
-					elif symbol in ["M", "U", "P"]:
+					elif symbol in ["M", "U", "P", "R"]:
 						var record := _cell_record(beat, "enemies", col, row)
 						var popup := _cell_record(beat, "popups", col, row)
 						_enemy_spawns.append({"record": record, "feet": top + Vector2(8, 16),

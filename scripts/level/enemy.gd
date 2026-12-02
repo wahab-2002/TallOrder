@@ -25,6 +25,12 @@ var _popup: String
 var _stunned: bool
 var _speed: float
 var _fire_interval: float
+enum RinoPhase { PATROL, WINDUP, CHARGE, STUN }
+var _rino_phase: RinoPhase
+var _rino_charge_speed: float
+var _windup_time: float
+var _stun_time: float
+var _charge_range: float
 
 signal popup_requested(message: String)
 
@@ -66,6 +72,18 @@ func setup(record: Dictionary, feet: Vector2, popup: String) -> void:
 			_hitbox = Rect2(-14, -35, 28, 35)
 			_speed = float(record.get("seed_speed_px_s", 140))
 			_fire_interval = float(record.get("fire_interval_s", 2.0))
+		"rino":
+			frame = Vector2i(52, 34)
+			path = "Rino/"
+			idle = "Idle (52x34).png"
+			hit = "Hit (52x34).png"
+			enemy_class = 1
+			_hitbox = Rect2(-24, -30, 48, 30)
+			_speed = float(record.get("patrol_speed_px_s", 40))
+			_rino_charge_speed = float(record.get("charge_speed_px_s", 220))
+			_windup_time = float(record.get("windup_s", 0.5))
+			_stun_time = float(record.get("stun_s", 2.0))
+			_charge_range = float(record.get("charge_range_tiles", 10)) * 16.0
 	_art = AnimatedSprite2D.new()
 	_art.sprite_frames = SpriteFrames.new()
 	_art.scale = Vector2.ONE * scale_factor
@@ -80,6 +98,9 @@ func setup(record: Dictionary, feet: Vector2, popup: String) -> void:
 	if kind == "plant":
 		_clip("attack", path + "Attack (44x42).png", frame, false)
 		_art.animation_finished.connect(_resume_plant_idle)
+	if kind == "rino":
+		_clip("run", path + "Run (52x34).png", frame)
+		_clip("stun", path + "Hit Wall (52x34).png", frame, false)
 	add_child(_art)
 	_art.play(&"out" if spikes_out else &"idle")
 
@@ -154,6 +175,43 @@ func _physics_process(delta: float) -> void:
 			if _clock >= _fire_interval and absf(pip.position.x - position.x) < 480.0:
 				_clock = fmod(_clock, _fire_interval)
 				_fire_seed()
+		"rino":
+			_tick_rino(delta)
+
+
+func _tick_rino(delta: float) -> void:
+	match _rino_phase:
+		RinoPhase.PATROL:
+			_walk(delta)
+			var offset := pip.position - position
+			if pip.is_on_floor() and absf(offset.y) < 2.0 and absf(offset.x) <= _charge_range:
+				_direction = 1.0 if offset.x >= 0.0 else -1.0
+				_art.flip_h = _direction > 0.0
+				_art.play(&"idle")
+				_rino_phase = RinoPhase.WINDUP
+				_clock = 0.0
+			else:
+				_art.play(&"run")
+		RinoPhase.WINDUP:
+			if _clock >= _windup_time:
+				_rino_phase = RinoPhase.CHARGE
+				_art.play(&"run")
+		RinoPhase.CHARGE:
+			var step := _direction * _rino_charge_speed * delta
+			var front := position + Vector2(step + _direction * _hitbox.size.x / 2.0, -7)
+			if _solid_between(position - Vector2(0, 7), front):
+				_rino_phase = RinoPhase.STUN
+				_stunned = true
+				_clock = 0.0
+				_art.play(&"stun")
+			else:
+				position.x += step
+		RinoPhase.STUN:
+			if _clock >= _stun_time:
+				_stunned = false
+				_direction *= -1.0
+				_art.flip_h = _direction > 0.0
+				_rino_phase = RinoPhase.PATROL
 
 
 func _fire_seed() -> void:
