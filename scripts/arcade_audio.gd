@@ -14,7 +14,7 @@ const SOUNDS := {
 	"jump": JUMPS + "1.wav",
 	"double_jump": JUMPS + "3.wav",
 	"wall_jump": JUMPS + "4.wav",
-	"land": JUMPS + "1_landing.wav",
+	"land": JUMPS + "9_landing.wav",
 	"land_big": GENERAL + "Impacts/sfx_sounds_impact4.wav",
 	"grow": GENERAL + "Positive Sounds/sfx_sounds_powerup2.wav",
 	"shrink": GENERAL + "Positive Sounds/sfx_sounds_powerup4.wav",
@@ -88,7 +88,8 @@ func play_music(path: String) -> void:
 	stream.loop = true
 	_music.stream = stream
 	_music.pitch_scale = 1.0
-	_music.play()
+	if DisplayServer.get_name() != "headless":
+		_music.play()
 
 
 func set_perk_pitch(shield: bool, mega: bool) -> void:
@@ -107,7 +108,10 @@ func cue(name: String, pitch := 1.0) -> void:
 	player.stream = load("res://assets/sfx/" + str(SOUNDS[name]))
 	add_child(player)
 	player.finished.connect(player.queue_free, CONNECT_ONE_SHOT)
-	player.play()
+	if DisplayServer.get_name() == "headless":
+		player.queue_free()
+	else:
+		player.play()
 
 
 static func ambient(host: Node2D, name: String) -> AudioStreamPlayer2D:
@@ -127,7 +131,7 @@ static func ambient(host: Node2D, name: String) -> AudioStreamPlayer2D:
 
 
 static func set_ambient(player: AudioStreamPlayer2D, active: bool) -> void:
-	if player == null:
+	if player == null or DisplayServer.get_name() == "headless":
 		return
 	if active and not player.playing:
 		player.play()
