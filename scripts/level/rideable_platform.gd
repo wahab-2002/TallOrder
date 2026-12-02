@@ -8,6 +8,10 @@ const FALL_TIME := 3.0
 var pip: Pip
 var dropped: bool
 var _falling: bool
+var _elevator: bool
+var _top_limit: float
+var _bottom_limit: float
+var _slam_pending: bool
 var _start: Vector2
 var _end: Vector2
 var _speed: float
@@ -37,6 +41,19 @@ func setup(symbol: String, top_left: Vector2, record: Dictionary) -> void:
 	_setup_body(art_path, _falling or brown)
 
 
+func setup_elevator(center_x: float, floor_y: float, record: Dictionary) -> void:
+	sync_to_physics = false
+	collision_mask = 0
+	_elevator = true
+	_dimensions = Vector2.ONE * float(record["size_px"])
+	var half_height := _dimensions.y / 2.0
+	position = Vector2(center_x, floor_y - float(record["bottom_px_above_floor"]) - half_height)
+	_top_limit = floor_y - float(record["max_bottom_px"]) - half_height
+	_bottom_limit = floor_y - float(record["min_bottom_px"]) - half_height
+	_speed = float(record["speed_px_s"])
+	_setup_body("Traps/Rock Head/Idle.png", false)
+
+
 func _setup_body(art_path: String, one_way: bool) -> void:
 	_collider = CollisionShape2D.new()
 	var rectangle := RectangleShape2D.new()
@@ -56,6 +73,14 @@ func _physics_process(delta: float) -> void:
 		return
 	if _falling:
 		_update_falling(delta)
+		return
+	if _elevator:
+		if _slam_pending:
+			position.y = _bottom_limit
+			_slam_pending = false
+		elif pip.stands_on(self):
+			var target := _bottom_limit if pip.size_index >= 2 else _top_limit
+			position.y = move_toward(position.y, target, _speed * delta)
 		return
 	var distance := _start.distance_to(_end)
 	if distance > 0.0:
@@ -91,8 +116,17 @@ func drop() -> void:
 	_collider.disabled = true
 
 
+func on_slam() -> void:
+	if not pip.stands_on(self):
+		return
+	if _elevator:
+		_slam_pending = true
+	elif _falling:
+		drop()
+
+
 func _draw() -> void:
-	if _falling:
+	if _falling or _elevator:
 		return
 	var start := _start - position
 	var end := _end - position

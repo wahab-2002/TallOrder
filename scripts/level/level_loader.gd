@@ -28,7 +28,7 @@ const FRUITS := {"a": "Apple", "b": "Bananas", "c": "Cherries", "k": "Kiwi",
 const PLACEHOLDER_SIZES := {
 	"F": Vector2(24, 8), "T": Vector2(28, 28), "A": Vector2(18, 18),
 	"S": Vector2(38, 38), "O": Vector2(28, 28),
-	"E": Vector2(42, 42), "H": Vector2(54, 52),
+	"H": Vector2(54, 52),
 	"M": Vector2(32, 32), "P": Vector2(44, 42), "R": Vector2(52, 34),
 	"U": Vector2(88, 52), "K": Vector2(114, 102),
 }
@@ -144,11 +144,14 @@ func _build_beat(beat: Beat, grid: Array[String], stage: int) -> void:
 				_terrain.set_cell(cell, 0, _terrain_tile(grid, cell, stage))
 				_geometry.append(Rect2(top, Vector2(16, 16)))
 			match symbol:
-				"_", "L":
+				"_", "L", "E":
 					var record := _object_record(beat, symbol, col, row)
 					if not record.is_empty():
 						var platform := RideablePlatform.new()
-						platform.setup(symbol, top, record)
+						if symbol == "E":
+							platform.setup_elevator(top.x + 8.0, FLOOR_Y, record)
+						else:
+							platform.setup(symbol, top, record)
 						_props.add_child(platform)
 						_platforms.append(platform)
 				"X":
@@ -334,6 +337,8 @@ func _break_blocks_on_impact() -> void:
 
 
 func _on_slam(player: Rect2) -> void:
+	for platform: RideablePlatform in _platforms:
+		platform.on_slam()
 	var first_row := floori((player.end.y + 0.2) / TILE)
 	var range_left := floori((player.position.x - 3 * TILE) / TILE)
 	var range_right := ceili((player.end.x + 3 * TILE) / TILE)
@@ -464,7 +469,7 @@ func _build_placeholder(symbol: String, top: Vector2, beat: Beat, col: int, row:
 			if symbol == "O":
 				center.y += float(record.get("chain_tiles", 0)) * TILE
 			origin = center - dimensions / 2.0
-		"E", "H":
+		"H":
 			origin.y = FLOOR_Y - float(record.get("bottom_px_above_floor",
 				FLOOR_Y - top.y - TILE)) - dimensions.y
 	var box := ColorRect.new()

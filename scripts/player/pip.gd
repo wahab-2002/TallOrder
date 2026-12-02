@@ -66,6 +66,7 @@ func _ready() -> void:
 		AnimationStrips.add_strip(frames, clip,
 			"Main Characters/Ninja Frog/%s (32x32).png" % clip, Vector2i(32, 32),
 			clip in ["Idle", "Run", "Jump", "Fall"])
+	platform_on_leave = CharacterBody2D.PLATFORM_ON_LEAVE_ADD_UPWARD_VELOCITY
 	_sprite.sprite_frames = frames
 	_sprite.play(&"Idle")
 
