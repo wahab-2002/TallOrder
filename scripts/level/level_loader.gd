@@ -9,7 +9,7 @@ signal growth_collected
 
 const RideablePlatform := preload("res://scripts/level/rideable_platform.gd")
 const StageOneObject := preload("res://scripts/level/stage_one_object.gd")
-const STAGE_ONE_OBJECTS := ["F", "A", "S", "O", "1", "T", "M", "U"]
+const STAGE_ONE_OBJECTS := ["F", "A", "S", "O", "X", "1", "T", "M", "U"]
 const FRUIT_POINTS := {"a": 100, "c": 200, "s": 300, "o": 500, "p": 1000, "m": 5000}
 
 const AnimationStrips := preload("res://scripts/animation_library.gd")
@@ -28,13 +28,13 @@ const FRUITS := {"a": "Apple", "b": "Bananas", "c": "Cherries", "k": "Kiwi",
 const PLACEHOLDER_SIZES := {
 	"1": Vector2(28, 24), "2": Vector2(28, 24), "3": Vector2(28, 24),
 	"F": Vector2(24, 8), "T": Vector2(28, 28), "A": Vector2(18, 18),
-	"X": Vector2(16, 32), "S": Vector2(38, 38), "O": Vector2(28, 28),
+	"S": Vector2(38, 38), "O": Vector2(28, 28),
 	"E": Vector2(42, 42), "H": Vector2(54, 52),
 	"M": Vector2(32, 32), "P": Vector2(44, 42), "R": Vector2(52, 34),
 	"U": Vector2(88, 52), "K": Vector2(114, 102),
 }
 const OBJECT_KEYS := {"S": "saws", "O": "balls", "E": "elevators", "H": "spike_heads",
-	"_": "falling_platforms", "L": "movers"}
+	"_": "falling_platforms", "L": "movers", "X": "fires"}
 
 class Beat:
 	var rows: PackedStringArray
@@ -149,6 +149,8 @@ func _build_beat(beat: Beat, grid: Array[String], stage: int) -> void:
 						platform.setup(symbol, top, record)
 						_props.add_child(platform)
 						_platforms.append(platform)
+				"X":
+					_build_stage_one_object(symbol, top, beat, col, row)
 				"=", "B", "D":
 					_build_ledge_or_block(symbol, top)
 				"@", "C", "G":
@@ -191,7 +193,7 @@ func _build_stage_one_object(symbol: String, top: Vector2, beat: Beat, col: int,
 		"1": key = "boxes"
 	var record := _cell_record(beat, key, col, row)
 	var popup := _cell_record(beat, "popups", col, row)
-	var center := top + Vector2(8, 8 if symbol in ["A", "S", "O", "F"] else 16)
+	var center := top + Vector2(8, 0 if symbol == "X" else (8 if symbol in ["A", "S", "O", "F"] else 16))
 	var object := StageOneObject.new()
 	object.setup(symbol, center, record, popup.get("text", ""))
 	if symbol == "F":
@@ -402,8 +404,6 @@ func _build_placeholder(symbol: String, top: Vector2, beat: Beat, col: int, row:
 		"E", "H":
 			origin.y = FLOOR_Y - float(record.get("bottom_px_above_floor",
 				FLOOR_Y - top.y - TILE)) - dimensions.y
-		"X":
-			origin = top - Vector2(0, 16)
 	var box := ColorRect.new()
 	box.position = origin
 	box.size = dimensions

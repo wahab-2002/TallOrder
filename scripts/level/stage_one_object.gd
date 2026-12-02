@@ -27,6 +27,9 @@ var _return_in: float
 var _used: bool
 var _popup: String
 var _drops: int
+var _fire_off: float
+var _fire_on: float
+var _fire_warning: float
 
 
 func setup(symbol: String, center: Vector2, record: Dictionary, popup: String) -> void:
@@ -59,6 +62,15 @@ func setup(symbol: String, center: Vector2, record: Dictionary, popup: String) -
 			_speed = float(record["speed_px_s"])
 			_elapsed = center.distance_to(_anchor) / _speed
 			position = center
+		"X":
+			_sprite("Traps/Fire/Off.png", Vector2i(16, 32))
+			_add_clip(&"warning", "Traps/Fire/Hit (16x32).png", Vector2i(16, 32), true)
+			_add_clip(&"fire", "Traps/Fire/On (16x32).png", Vector2i(16, 32), true)
+			_fire_off = float(record.get("off_s", 1.5))
+			_fire_on = float(record.get("on_s", 1.0))
+			_fire_warning = float(record.get("flicker_s", 0.3))
+			_elapsed = float(record.get("phase_s", 0.0))
+			_hitbox = Rect2(-8, -15, 16, 15)
 		"O":
 			_sprite("Traps/Spiked Ball/Spiked Ball.png", Vector2i(28, 28))
 			_chain_texture = preload("res://assets/pixel_adventure_1/Traps/Spiked Ball/Chain.png")
@@ -141,6 +153,14 @@ func _physics_process(delta: float) -> void:
 			var angle := sin(_elapsed * TAU / _period) * _arc
 			position = _anchor + Vector2(sin(angle), cos(angle)) * _distance
 			queue_redraw()
+		"X":
+			var phase := fposmod(_elapsed, _fire_off + _fire_on)
+			if phase >= _fire_off:
+				_art.play(&"fire")
+			elif phase >= _fire_off - _fire_warning:
+				_art.play(&"warning")
+			else:
+				_art.play(&"idle")
 		"M":
 			_walk(delta)
 
@@ -181,6 +201,9 @@ func check_player(previous_feet: Vector2, approach_y: float) -> void:
 				_return_in = 3.0
 				_art.play(&"hit")
 				pip.launch(4.0)
+		"X":
+			if _art.animation == &"fire" and player_box.intersects(_hitbox_at_position()):
+				pip.hurt("fire")
 		"S", "O":
 			var closest := position.clamp(player_box.position, player_box.end)
 			var radius := 17.0 if kind == "S" else 13.0
