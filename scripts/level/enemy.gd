@@ -182,6 +182,9 @@ func defeat(method: String) -> void:
 func _physics_process(delta: float) -> void:
 	if not alive or not is_instance_valid(pip):
 		return
+	if kind == "plant" and not get_viewport_rect().intersects(
+			get_global_transform_with_canvas() * _hitbox):
+		return
 	_clock += delta
 	match kind:
 		"mushroom":
@@ -274,8 +277,7 @@ func _fire_seed() -> void:
 	seed.speed = _speed * _direction
 	seed.position = Vector2(_direction * 14.0, -30.0)
 	add_child(seed)
-	if absf(pip.position.x - position.x) < 240.0:
-		sound_requested.emit("seed", 1.25)
+	sound_requested.emit("seed", 1.25)
 	_art.play(&"attack")
 
 
