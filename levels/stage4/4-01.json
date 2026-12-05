@@ -5,10 +5,10 @@
   "width": 14,
   "height": 40,
   "floor_row": 35,
-  "notes": "Wall jump up shaft A (Normal), shrink into the 2-tall tube entrance, ride the fan (8), grow Big on the Block floor and slam through it (2 thick).",
+  "notes": "Wall jump up the closed shaft as Normal, shrink into the 2-tall entrance, and ride the fan through the 1-wide upper tube. Grow Big on the 2-thick Block floor and slam down to the exit.",
   "fans": [
     {
-      "x": 8,
+      "x": 9,
       "row": 24,
       "updraft_tiles": 8
     }
