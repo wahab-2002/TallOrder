@@ -5,13 +5,13 @@
   "width": 16,
   "height": 40,
   "floor_row": 35,
-  "notes": "Elevator rises while Small stands on it and stops when empty. Step into the 2-tall vent at height 9 (elevator bottom 102 px). Overshooting triggers the Spike Head.",
+  "notes": "Elevator rises while Small stands on it and stops when empty. Step into the 2-tall vent at height 9 (elevator bottom 102 px). Overshooting triggers the Spike Head. The entry elevator starts with its top 6 px above the floor, in a well with clearance on the entrance side.",
   "elevators": [
     {
       "x": 5,
       "row": 34,
-      "bottom_px_above_floor": 0,
-      "min_bottom_px": 0,
+      "bottom_px_above_floor": -36,
+      "min_bottom_px": -36,
       "max_bottom_px": 224,
       "size_px": 42,
       "speed_px_s": 60

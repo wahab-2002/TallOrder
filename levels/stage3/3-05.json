@@ -5,7 +5,7 @@
   "width": 16,
   "height": 40,
   "floor_row": 35,
-  "notes": "Shaft A: the elevator rises under Small or Normal up to the column top (12). Shaft B: the elevator sinks under Big down to the tunnel (8 tall).",
+  "notes": "Shaft A: the elevator rises under Small or Normal up to the column top (12). Shaft B: the elevator sinks under Big down to the tunnel (8 tall). The entry elevator starts with its top 6 px above the floor, in a well with clearance on the entrance side.",
   "prompts": [
     {
       "x": 0,
@@ -24,8 +24,8 @@
     {
       "x": 3,
       "row": 34,
-      "bottom_px_above_floor": 0,
-      "min_bottom_px": 0,
+      "bottom_px_above_floor": -36,
+      "min_bottom_px": -36,
       "max_bottom_px": 150,
       "size_px": 42,
       "speed_px_s": 60
