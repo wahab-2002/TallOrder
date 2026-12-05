@@ -5,7 +5,7 @@
   "width": 30,
   "height": 40,
   "floor_row": 35,
-  "notes": "Spike pit with 3 fans (6-tile updraft); saws ride a rail at height 7. Small rises into the saws; Normal glides across at base speed.",
+  "notes": "Spike pit with 3 fans (6-tile updraft); saw centers ride a rail 132 px above the floor. Small rises into the saws; Normal glides across at base speed.",
   "fans": [
     {
       "x": 10,
@@ -26,35 +26,44 @@
   "saws": [
     {
       "x": 11,
-      "row": 27,
+      "row": 26,
       "path_cells": [
         {
           "x": 9,
-          "row": 27
+          "row": 26
         },
         {
           "x": 20,
-          "row": 27
+          "row": 26
         }
       ],
       "speed_px_s": 60,
-      "motion": "ping-pong"
+      "motion": "ping-pong",
+      "center_height_px_above_floor": 132
     },
     {
       "x": 17,
-      "row": 27,
+      "row": 26,
       "path_cells": [
         {
           "x": 20,
-          "row": 27
+          "row": 26
         },
         {
           "x": 9,
-          "row": 27
+          "row": 26
         }
       ],
       "speed_px_s": 60,
-      "motion": "ping-pong"
+      "motion": "ping-pong",
+      "center_height_px_above_floor": 132
+    }
+  ],
+  "prompts": [
+    {
+      "x": 0,
+      "row": 34,
+      "text": "NORMAL GLIDES OVER FANS: GROW, THEN JUMP"
     }
   ]
 }
