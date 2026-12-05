@@ -10,7 +10,7 @@ The project uses the GL Compatibility renderer. Start at the title, select **Arc
 
 After 15 seconds of title-screen inactivity, the game shows the high score table. Press any key to return to the title.
 
-The release presets use matching Godot 4.7 templates. Builds live under `export/playtest5/`.
+The release presets use matching Godot 4.7 templates. Builds live under `export/playtest6/`.
 
 | Platform | Launch |
 | --- | --- |
