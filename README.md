@@ -34,7 +34,7 @@ You start with three lives. At Game Over, press Jump within nine seconds to cont
 | Confirm or advance | Z or Space | A / south face button |
 | Back in menus | X or Esc | Right bumper or Start |
 
-Small can jump again in midair. Normal can slide against walls and jump away from them. Growing from Normal to Big in midair also starts a slam.
+Small can jump again in midair. Normal can slide against walls and jump away from them. Growing from Normal to Big in midair also starts a slam. Retracted Turtle spikes are safe during the warning flash. Small bounces on a Turtle, and Normal can defeat it from above while its spikes are in.
 
 The editor and debug exports support these debug keys. Release exports disable them.
 

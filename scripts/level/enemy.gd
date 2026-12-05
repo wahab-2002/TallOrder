@@ -9,13 +9,21 @@ const AnimationStrips := preload("res://scripts/animation_library.gd")
 const ART := "res://assets/pixel_adventure_2/Enemies/"
 const POINTS := {"mushroom": 100, "turtle": 200, "plant": 200, "rino": 400,
 	"rock1": 500, "rock2": 200, "rock3": 100}
+const TURTLE_FIRST_EXTENDED_FRAME := 3
+const TURTLE_LAST_RETRACTING_SPIKE_FRAME := 5
 
 var pip: Pip
 var kind: String
 var enemy_class: int
 var alive := true
 var asleep: bool
-var spikes_out: bool
+var spikes_out: bool:
+	get:
+		match _art.animation:
+			&"out": return true
+			&"extend": return _art.frame >= TURTLE_FIRST_EXTENDED_FRAME
+			&"retract": return _art.frame <= TURTLE_LAST_RETRACTING_SPIKE_FRAME
+		return false
 var beat_id: String
 var root_index: int
 var _direction: float
@@ -65,7 +73,6 @@ func setup(record: Dictionary, feet: Vector2, popup: String) -> void:
 			enemy_class = 1
 			asleep = record.get("asleep", false)
 			_hitbox = Rect2(-36, -46, 72, 46)
-			spikes_out = not asleep
 		"plant":
 			frame = Vector2i(44, 42)
 			path = "Plant/"
@@ -118,7 +125,10 @@ func setup(record: Dictionary, feet: Vector2, popup: String) -> void:
 		_clip("run", path + "Run (52x34).png", frame)
 		_clip("stun", path + "Hit Wall (52x34).png", frame, false)
 	add_child(_art)
-	_art.play(&"out" if spikes_out else &"idle")
+	if kind == "turtle" and not asleep:
+		_cycle_spikes()
+	else:
+		_art.play(&"idle")
 
 
 func _clip(clip: String, path: String, frame: Vector2i, loop := true) -> void:
@@ -166,7 +176,7 @@ func check_player(previous_feet: Vector2, approach_y: float) -> void:
 			pip.position.x = target.position.x - half_width if previous_feet.x < position.x \
 				else target.end.x + half_width
 			pip.velocity.x = 0.0
-		else:
+		elif kind != "turtle" or spikes_out:
 			pip.hurt(kind)
 
 
@@ -174,6 +184,7 @@ func defeat(method: String) -> void:
 	if not alive:
 		return
 	alive = false
+	_art.modulate = Color.WHITE
 	_art.play(&"hit")
 	_art.animation_finished.connect(_art.hide, CONNECT_ONE_SHOT)
 	defeated.emit(self, method)
@@ -288,15 +299,21 @@ func _resume_plant_idle() -> void:
 
 func _cycle_spikes() -> void:
 	var phase := fposmod(_clock, 4.0)
-	var extending := phase >= 3.7
-	var retracting := phase >= 2.0 and phase < 2.4
-	spikes_out = phase < 2.0
-	if extending:
-		_art.play(&"extend", 4.0 / 3.0)
-		_art.modulate = Color.WHITE if int(phase * 30.0) % 2 == 0 else Color(1.0, 0.5, 0.5)
+	var tick := floori(phase * 20.0)
+	# Advance transition frames on the physics clock so contact uses the displayed frame.
+	if tick < 5:
+		_art.animation = &"extend"
+		_art.pause()
+		_art.frame = TURTLE_FIRST_EXTENDED_FRAME + tick
+	elif tick < 34:
+		_art.play(&"out")
+	elif tick < 42:
+		_art.animation = &"retract"
+		_art.pause()
+		_art.frame = tick - 34
 	else:
-		_art.modulate = Color.WHITE
-		_art.play(&"retract" if retracting else (&"out" if spikes_out else &"idle"))
+		_art.play(&"idle")
+	_art.modulate = Color(1.0, 0.5, 0.5) if phase >= 3.7 and int(phase * 30.0) % 2 != 0 else Color.WHITE
 
 
 func _walk(delta: float) -> void:
