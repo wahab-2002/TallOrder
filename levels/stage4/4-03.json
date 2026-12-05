@@ -24,7 +24,7 @@
       "row": 17,
       "bottom_px_above_floor": 272,
       "mode": "drop",
-      "trigger": "Pip directly below within 6 tiles",
+      "trigger_height_px": 96,
       "wait_s": 0.8,
       "rise_px_s": 60
     }

@@ -12,7 +12,7 @@
       "row": 3,
       "bottom_px_above_floor": 496,
       "mode": "drop",
-      "trigger": "Pip directly below",
+      "trigger_height_px": 64,
       "wait_s": 0.8,
       "rise_px_s": 60
     }
