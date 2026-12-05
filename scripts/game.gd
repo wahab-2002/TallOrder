@@ -12,7 +12,9 @@ const PlaytestLog := preload("res://scripts/playtest_log.gd")
 const Pip := preload("res://scripts/player/pip.gd")
 const BACKGROUNDS := ["Green", "Yellow", "Gray", "Purple"]
 const HALF_VIEW := Vector2(240, 135)
+const TITLE_IDLE_SECONDS := 15.0
 
+var _title_idle: float
 var _stage_number: int
 var _arcade: ArcadeScreen
 var _save := ArcadeSave.new()
@@ -379,7 +381,8 @@ func _on_slam(_landing_rectangle: Rect2) -> void:
 func _process(delta: float) -> void:
 	match _arcade.screen:
 		Screen.TITLE:
-			if _arcade.age >= 8.0:
+			_title_idle += delta
+			if _title_idle >= TITLE_IDLE_SECONDS:
 				_arcade.attract = true
 				_show_screen(Screen.SCORES)
 		Screen.SCORES:
@@ -497,6 +500,7 @@ func _update_hud() -> void:
 
 func _show_screen(screen: ArcadeScreen.Screen, wipe := false) -> void:
 	if screen == Screen.TITLE:
+		_title_idle = 0.0
 		_arcade.attract = false
 	_arcade.practice = _practice
 	_arcade.stage_number = maxi(1, _stage_number)
@@ -591,6 +595,14 @@ func _change_setting(direction: int) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _arcade.screen == Screen.TITLE and (event.is_pressed() or event is InputEventMouseMotion
+			or (event is InputEventJoypadMotion and absf(event.axis_value) >= 0.55)):
+		_title_idle = 0.0
+	if _arcade.screen == Screen.SCORES and _arcade.attract and event.is_pressed() \
+			and (event is InputEventKey or event is InputEventJoypadButton):
+		_return_to_title()
+		get_viewport().set_input_as_handled()
+		return
 	if event is InputEventKey and event.echo:
 		return
 	if OS.is_debug_build() and event is InputEventKey and event.pressed and _debug_key(event.physical_keycode):

@@ -8,6 +8,8 @@ Open `project.godot` in Godot 4.7 and press **F6** with `scenes/game.tscn` open,
 
 The project uses the GL Compatibility renderer. Start at the title, select **Arcade** and a hero, then play Stages 1–4. **Practice** lets you choose a stage without saving a high score. Arcade high scores and settings save to `user://highscores.json` and `user://settings.cfg`.
 
+After 15 seconds of title-screen inactivity, the game shows the high score table. Press any key to return to the title.
+
 The release presets use matching Godot 4.7 templates. Builds live under `export/playtest4/`.
 
 | Platform | Launch |
