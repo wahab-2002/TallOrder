@@ -23,6 +23,8 @@ const APEX_GRAVITY := 0.5
 const FALL_GRAVITY := 1.4
 const WALL_KICK_SPEED := 240.0
 const WALL_KICK_DISTANCE := 48.0
+const WALL_REACH := 2.0
+const WALL_COYOTE_TIME := 0.1
 
 var character := "Ninja Frog"
 var size_index: int = 0
@@ -61,6 +63,8 @@ var slam_target: Node2D
 var _kick_remaining: float
 var _kick_direction: float
 var _last_wall: float
+var _near_wall: float
+var _wall_coyote: float
 var _jump_start: Vector2
 var _jump_peak: float
 var _tracking_jump: bool
@@ -148,6 +152,7 @@ func _restore_checkpoint() -> void:
 	_buffer = 0.0
 	_kick_remaining = 0.0
 	_last_wall = 0.0
+	_wall_coyote = 0.0
 	_jump_cut_speed = 0.0
 	_switch_cooldown = 0.0
 	_feedback_time = 0.0
@@ -209,8 +214,15 @@ func _physics_process(delta: float) -> void:
 	if _slamming:
 		velocity = Vector2(velocity.x * 0.3, 600.0)
 	else:
-		var wall := get_wall_normal().x if is_on_wall() else 0.0
-		_update_jump(grounded, wall, gravity)
+		var wall := _wall_in_reach() if size_index == 1 and not grounded else 0.0
+		if wall != 0.0:
+			_near_wall = wall
+			_wall_coyote = WALL_COYOTE_TIME
+		elif grounded or size_index != 1:
+			_wall_coyote = 0.0
+		else:
+			_wall_coyote = maxf(0.0, _wall_coyote - delta)
+		_update_jump(grounded, _near_wall if _wall_coyote > 0.0 else 0.0, gravity)
 		if _kick_remaining > 0.0:
 			velocity.x = _kick_direction * WALL_KICK_SPEED
 			_kick_remaining -= absf(velocity.x) * delta
@@ -220,7 +232,7 @@ func _physics_process(delta: float) -> void:
 		if velocity.y >= 0.0:
 			acceleration *= FALL_GRAVITY
 		velocity.y += acceleration * delta
-		if size_index == 1 and not grounded and direction * wall < 0.0:
+		if size_index == 1 and not grounded and direction * wall < 0.0 and _kick_remaining <= 0.0:
 			velocity.y = minf(velocity.y, 72.0)
 
 	if fan_ceiling != INF:
@@ -335,6 +347,15 @@ func _launch_speed(height: float, gravity: float) -> float:
 	return sqrt(2.0 * gravity * height - apex_correction) + gravity / Engine.physics_ticks_per_second / 2.0
 
 
+func _wall_in_reach() -> float:
+	var contact := KinematicCollision2D.new()
+	for direction: float in [-1.0, 1.0]:
+		if test_move(global_transform, Vector2(direction * WALL_REACH, 0.0), contact) \
+				and contact.get_normal().x * direction < -0.5:
+			return contact.get_normal().x
+	return 0.0
+
+
 func _update_jump(grounded: bool, wall: float, gravity: float) -> void:
 	if _buffer > 0.0:
 		if _coyote > 0.0:
@@ -344,6 +365,7 @@ func _update_jump(grounded: bool, wall: float, gravity: float) -> void:
 			_jump_stretch()
 		elif size_index == 1 and not grounded and wall != 0.0 and wall != _last_wall:
 			_last_wall = wall
+			_wall_coyote = 0.0
 			_kick_direction = wall
 			_kick_remaining = WALL_KICK_DISTANCE
 			_start_jump(HEIGHTS[size_index], gravity, &"Wall Jump")
