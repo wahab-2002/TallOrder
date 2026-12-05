@@ -66,7 +66,7 @@ func update_prompt(delta: float) -> void:
 
 func _draw() -> void:
 	PixelText.paint(self, "SCORE %06d" % score, Vector2(8, 6))
-	PixelText.paint(self, "HI %06d" % high_score, Vector2(8, 19), 1, Color8(150, 146, 176))
+	PixelText.paint(self, "HI %06d" % maxi(high_score, score), Vector2(8, 19), 1, Color8(150, 146, 176))
 	PixelText.paint(self, "STAGE %d" % stage_number, Vector2(8, 32), 1, Color8(150, 146, 176))
 	_draw_perk(KIWI, Rect2(9, 9, 14, 14), Vector2(196, 4), kiwi)
 	_draw_perk(BANANAS, Rect2(9, 8, 14, 14), Vector2(252, 4), bananas)
