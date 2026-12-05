@@ -5,7 +5,7 @@
   "width": 12,
   "height": 40,
   "floor_row": 35,
-  "notes": "3-wide shaft with a checkpoint at its base and a spiked ceiling. The lip above the 2-tall right vent stops Normal at the opening.",
+  "notes": "3-wide climb with a checkpoint at its base. The upper shaft widens to 4 tiles, leaving a landing ledge level with the 2-tall right vent. Spikes cover the raised ceiling.",
   "checkpoints": [
     {
       "x": 5,
