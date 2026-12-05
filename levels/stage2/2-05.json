@@ -35,5 +35,12 @@
       "x": 18,
       "row": 35
     }
+  ],
+  "prompts": [
+    {
+      "x": 0,
+      "row": 34,
+      "text": "FALLING PLATFORMS: SMALL IS LIGHT ENOUGH"
+    }
   ]
 }

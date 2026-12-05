@@ -21,6 +21,7 @@ var _end: Vector2
 var _speed: float
 var _elapsed: float
 var _standing_time: float
+var _wobble_time: float
 var _fall_time: float
 var _art: AnimatedSprite2D
 var _collider: CollisionShape2D
@@ -114,7 +115,15 @@ func _update_falling(delta: float) -> void:
 			_art.position.y = 0.0
 			_collider.disabled = false
 		return
-	if not pip.stands_on(self) or pip.size_index == 0:
+	var occupied := pip.stands_on(self)
+	if occupied and pip.size_index == 0:
+		_wobble_time += delta
+		_art.rotation = sin(_wobble_time * TAU * 4.0) * 0.07
+		_standing_time = 0.0
+		return
+	_wobble_time = 0.0
+	_art.rotation = 0.0
+	if not occupied:
 		_standing_time = 0.0
 		return
 	_standing_time += delta
@@ -130,6 +139,7 @@ func drop() -> void:
 	_standing_time = 0.0
 	_fall_time = 0.0
 	dropped = true
+	_art.rotation = 0.0
 	_collider.disabled = true
 
 
