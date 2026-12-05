@@ -8,7 +8,7 @@ const ART := "res://assets/pixel_adventure_1/"
 const TERRAIN := preload("res://assets/pixel_adventure_1/Terrain/Terrain (16x16).png")
 const LOGO := preload("res://ui/logo_tall_order_4x.png")
 const SMALL_LOGO := preload("res://ui/logo_tall_order_2x.png")
-const PIP_HEAD := preload("res://ui/pip_head_lives_icon.png")
+const HERO_HEAD_REGION := Rect2(4, 6, 24, 14)
 const UP := preload("res://ui/arrow_up_2x.png")
 const DOWN := preload("res://ui/arrow_down_2x.png")
 const WIPE := preload("res://assets/pixel_adventure_1/Other/Transition.png")
@@ -150,7 +150,7 @@ func _intro() -> void:
 	_text("SIZES", 176, 164, 1, DIM)
 	_draw_hero(hero, Vector2(222, 152), 1)
 	_text(["SMALL", "SMALL NORMAL", "SMALL NORMAL BIG", "SMALL NORMAL BIG"][stage_number - 1], 258, 164)
-	draw_texture(PIP_HEAD, Vector2(200, 196))
+	draw_texture_rect_region(hero_idle_texture(), Rect2(200, 196, 24, 14), HERO_HEAD_REGION)
 	_text("X %d" % lives, 230, 198)
 	_center("SCORE %06d" % score, 236, 1, DIM)
 	if age >= 2.0:
@@ -216,6 +216,7 @@ func _tally() -> void:
 	_strip("Items/Checkpoints/End/End (Pressed) (64x64).png", Vector2(208, 0),
 		Vector2(64, 64), 1, mini(7, int(age * 20)))
 	_heading("STAGE CLEAR!", 63, 3)
+	_draw_hero(hero, Vector2(54, 172), 1)
 	_panel(Rect2(104, 110, 272, 144))
 	for index in tally_labels.size():
 		var y := 128 + index * 14
@@ -236,6 +237,7 @@ func tally_shown(index: int) -> int:
 func _game_over() -> void:
 	_cover(Color8(12, 10, 24, 195))
 	_heading("GAME OVER", 46, 4, true)
+	_draw_hero(hero, Vector2(224, 86), 1)
 	_center("CONTINUE?", 128, 2)
 	_heading(str(countdown), 156, 4)
 	_center("Z: CONTINUE (COSTS 5000 POINTS)", 232)
@@ -245,6 +247,7 @@ func _scorecard() -> void:
 	_cover()
 	_center("FINAL SCORE", 12, 2)
 	_heading("%06d" % roundi(score * clampf(age / 1.5, 0.0, 1.0)), 38, 4)
+	_draw_hero(hero, Vector2(376, 78), 1)
 	_panel(Rect2(32, 112, 288, 144))
 	_panel(Rect2(336, 112, 112, 112))
 	for index in stat_values.size():
@@ -381,8 +384,16 @@ func _ground(rect: Rect2, theme := 0) -> void:
 				Rect2(source, extent))
 
 
+func hero_idle_texture() -> Texture2D:
+	return _texture(_hero_idle_path(hero))
+
+
+func _hero_idle_path(index: int) -> String:
+	return "Main Characters/%s/Idle (32x32).png" % HEROES[index]
+
+
 func _draw_hero(index: int, origin: Vector2, size: float) -> void:
-	_strip("Main Characters/%s/Idle (32x32).png" % HEROES[index], origin,
+	_strip(_hero_idle_path(index), origin,
 		Vector2(32, 32), size, int(age * 20.0))
 
 

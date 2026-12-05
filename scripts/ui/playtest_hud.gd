@@ -4,7 +4,7 @@ const PixelText := preload("res://scripts/ui/pixel_text.gd")
 const FULL_HEART := preload("res://ui/heart_full.png")
 const EMPTY_HEART := preload("res://ui/heart_empty.png")
 const BAND := Color8(24, 22, 38, 210)
-const PIP_IDLE := preload("res://assets/pixel_adventure_1/Main Characters/Ninja Frog/Idle (32x32).png")
+const ArcadeScreen := preload("res://scripts/ui/arcade_screen.gd")
 const KIWI := preload("res://assets/pixel_adventure_1/Items/Fruits/Kiwi.png")
 const BANANAS := preload("res://assets/pixel_adventure_1/Items/Fruits/Bananas.png")
 const MELON := preload("res://assets/pixel_adventure_1/Items/Fruits/Melon.png")
@@ -12,6 +12,7 @@ const GOLD := Color8(255, 216, 60)
 
 var score: int
 var high_score: int
+var hero_idle: Texture2D
 var stage_number: int
 var _prompt_text: String
 var _prompt_position: float
@@ -73,7 +74,8 @@ func _draw() -> void:
 	for index in max_hearts:
 		var heart := FULL_HEART if index < hearts else EMPTY_HEART
 		draw_texture(heart, Vector2(463 - (max_hearts - index - 1) * 11, 7))
-	draw_texture_rect_region(PIP_IDLE, Rect2(420, 18, 24, 14), Rect2(4, 6, 24, 14))
+	if hero_idle != null:
+		draw_texture_rect_region(hero_idle, Rect2(420, 18, 24, 14), ArcadeScreen.HERO_HEAD_REGION)
 	PixelText.paint(self, "X%d" % lives, Vector2(450, 20))
 	for index in 3:
 		var x := 8 + 18 * index

@@ -112,6 +112,7 @@ func _load_stage(number: int, advancing := false) -> void:
 		_stage.queue_free()
 	get_tree().paused = false
 	_stage = next
+	_hud.hero_idle = _arcade.hero_idle_texture()
 	_stage_number = number
 	_fruit = 0
 	_stage_points = 0
