@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://bo1euic4ypql3"
+path="res://.godot/imported/sfx_sounds_pause4_out.wav-2548ccde5f22d641c31d65684cf787e7.sample"
+
+[deps]
+
+source_file="res://assets/sfx/General Sounds/Pause Sounds/sfx_sounds_pause4_out.wav"
+dest_files=["res://.godot/imported/sfx_sounds_pause4_out.wav-2548ccde5f22d641c31d65684cf787e7.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://uvhhegvj84f1"
+path="res://.godot/imported/sfx_sounds_negative2.wav-8ade4b1cba70b43acf8b8e2bd3180513.sample"
+
+[deps]
+
+source_file="res://assets/sfx/General Sounds/Negative Sounds/sfx_sounds_negative2.wav"
+dest_files=["res://.godot/imported/sfx_sounds_negative2.wav-8ade4b1cba70b43acf8b8e2bd3180513.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

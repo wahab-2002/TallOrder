@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://nf5j6hesq4tq"
+path="res://.godot/imported/sfx_deathscream_alien6.wav-50ae3c1d69073dffd5d72e2c19433f5d.sample"
+
+[deps]
+
+source_file="res://assets/sfx/Death Screams/Alien/sfx_deathscream_alien6.wav"
+dest_files=["res://.godot/imported/sfx_deathscream_alien6.wav-50ae3c1d69073dffd5d72e2c19433f5d.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

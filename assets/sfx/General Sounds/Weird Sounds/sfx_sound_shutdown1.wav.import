@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://ckpm483ot488p"
+path="res://.godot/imported/sfx_sound_shutdown1.wav-9878690b8b29e80d81c49c33edccd7ec.sample"
+
+[deps]
+
+source_file="res://assets/sfx/General Sounds/Weird Sounds/sfx_sound_shutdown1.wav"
+dest_files=["res://.godot/imported/sfx_sound_shutdown1.wav-9878690b8b29e80d81c49c33edccd7ec.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

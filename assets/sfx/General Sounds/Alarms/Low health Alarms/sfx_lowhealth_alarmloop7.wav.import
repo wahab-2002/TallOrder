@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://xwlc2731gh6c"
+path="res://.godot/imported/sfx_lowhealth_alarmloop7.wav-f1f426a861d281ff476d37d619ee6c2d.sample"
+
+[deps]
+
+source_file="res://assets/sfx/General Sounds/Alarms/Low health Alarms/sfx_lowhealth_alarmloop7.wav"
+dest_files=["res://.godot/imported/sfx_lowhealth_alarmloop7.wav-f1f426a861d281ff476d37d619ee6c2d.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

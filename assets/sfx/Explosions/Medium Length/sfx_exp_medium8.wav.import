@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://g2iqede3xdv5"
+path="res://.godot/imported/sfx_exp_medium8.wav-f61dd00f94965041a63026af2c4df0d4.sample"
+
+[deps]
+
+source_file="res://assets/sfx/Explosions/Medium Length/sfx_exp_medium8.wav"
+dest_files=["res://.godot/imported/sfx_exp_medium8.wav-f61dd00f94965041a63026af2c4df0d4.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

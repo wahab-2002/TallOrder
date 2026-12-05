@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://cnrq0utbtkwe0"
+path="res://.godot/imported/sfx_damage_hit9.wav-07de6e14c0d4d051aa66f4f3a13e23f0.sample"
+
+[deps]
+
+source_file="res://assets/sfx/General Sounds/Simple Damage Sounds/sfx_damage_hit9.wav"
+dest_files=["res://.godot/imported/sfx_damage_hit9.wav-07de6e14c0d4d051aa66f4f3a13e23f0.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

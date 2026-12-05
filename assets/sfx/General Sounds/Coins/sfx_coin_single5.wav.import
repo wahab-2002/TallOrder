@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://bowgld8hn0hkh"
+path="res://.godot/imported/sfx_coin_single5.wav-c40810d170609a642d2d583c55d49d35.sample"
+
+[deps]
+
+source_file="res://assets/sfx/General Sounds/Coins/sfx_coin_single5.wav"
+dest_files=["res://.godot/imported/sfx_coin_single5.wav-c40810d170609a642d2d583c55d49d35.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

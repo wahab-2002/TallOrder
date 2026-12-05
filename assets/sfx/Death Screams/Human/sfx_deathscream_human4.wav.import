@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://cs4dbkw6vd6ky"
+path="res://.godot/imported/sfx_deathscream_human4.wav-5e29ebf7708e9d7153f2290e6a59b424.sample"
+
+[deps]
+
+source_file="res://assets/sfx/Death Screams/Human/sfx_deathscream_human4.wav"
+dest_files=["res://.godot/imported/sfx_deathscream_human4.wav-5e29ebf7708e9d7153f2290e6a59b424.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

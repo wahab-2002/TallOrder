@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://cr8yx10vyko5l"
+path="res://.godot/imported/sfx_sounds_powerup14.wav-bda8e068b597fd3517cadf89ca027ca5.sample"
+
+[deps]
+
+source_file="res://assets/sfx/General Sounds/Positive Sounds/sfx_sounds_powerup14.wav"
+dest_files=["res://.godot/imported/sfx_sounds_powerup14.wav-bda8e068b597fd3517cadf89ca027ca5.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

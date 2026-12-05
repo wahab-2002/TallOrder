@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://c2bhybojbm03r"
+path="res://.godot/imported/sfx_movement_stairs1loop.wav-fc1b0cc41afac2f95a62bd8bf742d365.sample"
+
+[deps]
+
+source_file="res://assets/sfx/Movement/Climbing Stairs/sfx_movement_stairs1loop.wav"
+dest_files=["res://.godot/imported/sfx_movement_stairs1loop.wav-fc1b0cc41afac2f95a62bd8bf742d365.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

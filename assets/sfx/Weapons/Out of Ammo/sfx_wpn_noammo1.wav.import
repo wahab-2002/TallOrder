@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://dymnqpthjk5sx"
+path="res://.godot/imported/sfx_wpn_noammo1.wav-b318977bede3b9bb0aeef997ab9be18d.sample"
+
+[deps]
+
+source_file="res://assets/sfx/Weapons/Out of Ammo/sfx_wpn_noammo1.wav"
+dest_files=["res://.godot/imported/sfx_wpn_noammo1.wav-b318977bede3b9bb0aeef997ab9be18d.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://b7h882nh5g28"
+path="res://.godot/imported/sfx_sounds_impact13.wav-5d74c4b711b445d304b0744f037e2cca.sample"
+
+[deps]
+
+source_file="res://assets/sfx/General Sounds/Impacts/sfx_sounds_impact13.wav"
+dest_files=["res://.godot/imported/sfx_sounds_impact13.wav-5d74c4b711b445d304b0744f037e2cca.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

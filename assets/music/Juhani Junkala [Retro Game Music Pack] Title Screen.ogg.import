@@ -1,0 +1,19 @@
+[remap]
+
+importer="oggvorbisstr"
+type="AudioStreamOggVorbis"
+uid="uid://bxcpb1fw0yhye"
+path="res://.godot/imported/Juhani Junkala [Retro Game Music Pack] Title Screen.ogg-02ede102ec10b511453cf9c99be5d17a.oggvorbisstr"
+
+[deps]
+
+source_file="res://assets/music/Juhani Junkala [Retro Game Music Pack] Title Screen.ogg"
+dest_files=["res://.godot/imported/Juhani Junkala [Retro Game Music Pack] Title Screen.ogg-02ede102ec10b511453cf9c99be5d17a.oggvorbisstr"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

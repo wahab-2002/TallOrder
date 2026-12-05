@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://wrpblbo1fhkm"
+path="res://.godot/imported/sfx_weapon_singleshot14.wav-dcf1c5ea2bc5fc04a52a6c67d81e423b.sample"
+
+[deps]
+
+source_file="res://assets/sfx/Weapons/Single Shot Sounds/sfx_weapon_singleshot14.wav"
+dest_files=["res://.godot/imported/sfx_weapon_singleshot14.wav-dcf1c5ea2bc5fc04a52a6c67d81e423b.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

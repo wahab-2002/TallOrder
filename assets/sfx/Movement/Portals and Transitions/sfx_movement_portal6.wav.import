@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://hx36fahat4a7"
+path="res://.godot/imported/sfx_movement_portal6.wav-52b98347a00fa8250d5276dd0ee7d00e.sample"
+
+[deps]
+
+source_file="res://assets/sfx/Movement/Portals and Transitions/sfx_movement_portal6.wav"
+dest_files=["res://.godot/imported/sfx_movement_portal6.wav-52b98347a00fa8250d5276dd0ee7d00e.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

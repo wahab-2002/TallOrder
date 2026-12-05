@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://xj3if4ggmm14"
+path="res://.godot/imported/sfx_sounds_high6.wav-08544d9a9fd188ade1f7ad6e390c1545.sample"
+
+[deps]
+
+source_file="res://assets/sfx/General Sounds/High Pitched Sounds/sfx_sounds_high6.wav"
+dest_files=["res://.godot/imported/sfx_sounds_high6.wav-08544d9a9fd188ade1f7ad6e390c1545.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

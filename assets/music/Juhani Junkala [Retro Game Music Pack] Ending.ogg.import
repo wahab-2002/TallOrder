@@ -1,0 +1,19 @@
+[remap]
+
+importer="oggvorbisstr"
+type="AudioStreamOggVorbis"
+uid="uid://bt5g0qpgjvvb0"
+path="res://.godot/imported/Juhani Junkala [Retro Game Music Pack] Ending.ogg-7ba9a9d9828facc7756f02a79f8d76d1.oggvorbisstr"
+
+[deps]
+
+source_file="res://assets/music/Juhani Junkala [Retro Game Music Pack] Ending.ogg"
+dest_files=["res://.godot/imported/Juhani Junkala [Retro Game Music Pack] Ending.ogg-7ba9a9d9828facc7756f02a79f8d76d1.oggvorbisstr"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4
