@@ -5,8 +5,12 @@
   "width": 12,
   "height": 40,
   "floor_row": 35,
-  "notes": "3-wide shaft with a spiked ceiling; a 2-tall vent 14 up in the right wall.",
+  "notes": "3-wide shaft with a checkpoint at its base and a spiked ceiling. The lip above the 2-tall right vent stops Normal at the opening.",
   "checkpoints": [
+    {
+      "x": 5,
+      "row": 34
+    },
     {
       "x": 10,
       "row": 20
