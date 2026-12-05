@@ -255,7 +255,7 @@ func break_box() -> void:
 	points_earned.emit(50)
 	sound_requested.emit("box", 1.0)
 	for index in _drops:
-		fruit_released.emit(_drop_kind, position + Vector2((index - (_drops - 1) * 0.5) * 18.0, -36))
+		fruit_released.emit(_drop_kind, position + Vector2((index - (_drops - 1) * 0.5) * 18.0, -24.0))
 
 
 func _show_popup() -> void:

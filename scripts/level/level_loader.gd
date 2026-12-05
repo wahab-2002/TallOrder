@@ -40,6 +40,12 @@ class Beat:
 	var offset: int
 	var falling_popup_shown: bool
 
+class ReleasedFruit extends CharacterBody2D:
+	func _physics_process(delta: float) -> void:
+		velocity.y += 800.0 * delta
+		move_and_slide()
+
+
 class Prompt:
 	var x: float
 	var text: String
@@ -260,7 +266,7 @@ func _build_stage_one_object(symbol: String, top: Vector2, beat: Beat, col: int,
 func _spawn_box_fruit(kind: String, center: Vector2) -> void:
 	for symbol: String in FRUITS:
 		if str(FRUITS[symbol]).to_lower() == kind:
-			_build_fruit(symbol, center)
+			_build_fruit(symbol, center, 16.0, true)
 			return
 
 
@@ -524,12 +530,21 @@ func _on_trophy_finished() -> void:
 	stage_cleared.emit()
 
 
-func _build_fruit(symbol: String, center: Vector2, pickup_width := 16.0) -> void:
+func _build_fruit(symbol: String, center: Vector2, pickup_width := 16.0, released := false) -> void:
 	var directory := "Items/Fruits/"
 	var fruit := _animated(symbol, center, Vector2i(32, 32), {
 		"idle": [directory + str(FRUITS[symbol]) + ".png", true],
 		"collected": [directory + "Collected.png", false]})
 	var sensor := _sensor(center, Vector2(pickup_width, 16))
+	if released:
+		var drop := ReleasedFruit.new()
+		drop.position = center
+		drop.collision_layer = 0
+		drop.velocity.y = -90.0
+		_add_rectangle(drop, Vector2(12, 16))
+		_props.add_child(drop)
+		fruit.reparent(drop)
+		sensor.reparent(drop)
 	sensor.body_entered.connect(_on_fruit.bind(fruit, sensor, symbol))
 
 
@@ -538,7 +553,12 @@ func _on_fruit(body: Node2D, fruit: AnimatedSprite2D, sensor: Area2D, symbol: St
 		return
 	sensor.queue_free()
 	fruit.play(&"collected")
-	fruit.animation_finished.connect(fruit.queue_free, CONNECT_ONE_SHOT)
+	var drop := fruit.get_parent() as ReleasedFruit
+	if drop != null:
+		drop.set_physics_process(false)
+		fruit.animation_finished.connect(drop.queue_free, CONNECT_ONE_SHOT)
+	else:
+		fruit.animation_finished.connect(fruit.queue_free, CONNECT_ONE_SHOT)
 	fruit_collected.emit()
 	if symbol in "acso":
 		sound_requested.emit("fruit", 1.0)
@@ -661,7 +681,7 @@ func _draw() -> void:
 			continue
 		var collider := area.get_child(0) as CollisionShape2D
 		var rectangle := collider.shape as RectangleShape2D
-		draw_rect(Rect2(area.position - rectangle.size / 2.0, rectangle.size),
+		draw_rect(Rect2(to_local(area.global_position) - rectangle.size / 2.0, rectangle.size),
 			Color(1.0, 0.5, 0.15, 0.85), false)
 	var box := pip.body_dimensions()
 	draw_rect(Rect2(pip.position - Vector2(box.x / 2.0, box.y), box), Color.YELLOW, false)
