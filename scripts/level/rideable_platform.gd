@@ -11,6 +11,7 @@ const FALL_TIME := 3.0
 
 var pip: Pip
 var dropped: bool
+var reset_on_checkpoint_retry: bool
 var _falling: bool
 var _elevator: bool
 var _top_limit: float
@@ -58,13 +59,21 @@ func setup_elevator(center_x: float, floor_y: float, record: Dictionary) -> void
 	sync_to_physics = false
 	collision_mask = 0
 	_elevator = true
+	reset_on_checkpoint_retry = bool(record.get("reset_on_checkpoint_retry", false))
 	_dimensions = Vector2.ONE * float(record["size_px"])
 	var half_height := _dimensions.y / 2.0
 	position = Vector2(center_x, floor_y - float(record["bottom_px_above_floor"]) - half_height)
+	_start = position
 	_top_limit = floor_y - float(record["max_bottom_px"]) - half_height
 	_bottom_limit = floor_y - float(record["min_bottom_px"]) - half_height
 	_speed = float(record["speed_px_s"])
 	_setup_body("Traps/Rock Head/Idle.png", false)
+
+
+func reset_for_checkpoint_retry(_cause: String) -> void:
+	if pip.checkpoint_x() < _start.x:
+		position = _start
+		_slam_pending = false
 
 
 func _setup_body(art_path: String, one_way: bool) -> void:
@@ -93,7 +102,8 @@ func _physics_process(delta: float) -> void:
 			position.y = _bottom_limit
 			_slam_pending = false
 			sound_requested.emit("crash", 0.9)
-		elif pip.stands_on(self):
+		elif absf(pip.position.y - (position.y - _dimensions.y / 2.0)) <= 1.0 \
+				and pip.stands_on(self):
 			var target := _bottom_limit if pip.size_index >= 2 else _top_limit
 			position.y = move_toward(position.y, target, _speed * delta)
 		ArcadeAudio.set_ambient(_ambient, previous != position.y)

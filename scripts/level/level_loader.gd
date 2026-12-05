@@ -141,6 +141,8 @@ func load_stage(number: int, character := "Ninja Frog") -> bool:
 		pip.died.connect(spike_head.reset)
 	for platform: RideablePlatform in _platforms:
 		platform.pip = pip
+		if platform.reset_on_checkpoint_retry:
+			pip.died.connect(platform.reset_for_checkpoint_retry)
 	for object: StageOneObject in _objects:
 		object.pip = pip
 	for enemy: Enemy in _enemies:

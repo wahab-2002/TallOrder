@@ -14,7 +14,8 @@
       "min_bottom_px": -36,
       "max_bottom_px": 224,
       "size_px": 42,
-      "speed_px_s": 60
+      "speed_px_s": 60,
+      "reset_on_checkpoint_retry": true
     }
   ],
   "spike_heads": [
