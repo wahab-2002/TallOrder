@@ -11,6 +11,8 @@ const POINTS := {"mushroom": 100, "turtle": 200, "plant": 200, "rino": 400,
 	"rock1": 500, "rock2": 200, "rock3": 100}
 const TURTLE_FIRST_EXTENDED_FRAME := 3
 const TURTLE_LAST_RETRACTING_SPIKE_FRAME := 5
+const PLANT_MIN_RANGE := 32.0
+const PLANT_RELEASE_FRAME := 4
 
 var pip: Pip
 var kind: String
@@ -120,6 +122,7 @@ func setup(record: Dictionary, feet: Vector2, popup: String) -> void:
 		_clip("retract", path + "Spikes in (44x26).png", frame, false)
 	if kind == "plant":
 		_clip("attack", path + "Attack (44x42).png", frame, false)
+		_art.frame_changed.connect(_release_seed)
 		_art.animation_finished.connect(_resume_plant_idle)
 	if kind == "rino":
 		_clip("run", path + "Run (52x34).png", frame)
@@ -204,9 +207,12 @@ func _physics_process(delta: float) -> void:
 			if not asleep:
 				_cycle_spikes()
 		"plant":
-			if _clock >= _fire_interval:
-				_clock = fmod(_clock, _fire_interval)
-				_fire_seed()
+			if _art.animation == &"attack":
+				if _art.frame < PLANT_RELEASE_FRAME and _player_in_plant_min_range():
+					_art.play(&"idle")
+			elif _clock >= _fire_interval and not _player_in_plant_min_range():
+				_clock = 0.0
+				_art.play(&"attack")
 		"rino":
 			_tick_rino(delta)
 		"rock1", "rock2", "rock3":
@@ -282,14 +288,25 @@ func _tick_rino(delta: float) -> void:
 				_rino_phase = RinoPhase.PATROL
 
 
-func _fire_seed() -> void:
+func _player_in_plant_min_range() -> bool:
+	var offset := (pip.global_position.x - global_position.x) * _direction
+	var half_width := pip.body_dimensions().x / 2.0
+	return offset + half_width >= 0.0 and offset - half_width <= PLANT_MIN_RANGE
+
+
+func _release_seed() -> void:
+	if not alive or _art.animation != &"attack" or _art.frame != PLANT_RELEASE_FRAME:
+		return
+	if not is_instance_valid(pip) or _player_in_plant_min_range():
+		return
+	if not get_viewport_rect().intersects(get_global_transform_with_canvas() * _hitbox):
+		return
 	var seed := PlantSeed.new()
 	seed.pip = pip
 	seed.speed = _speed * _direction
 	seed.position = Vector2(_direction * 14.0, -30.0)
 	add_child(seed)
 	sound_requested.emit("seed", 1.25)
-	_art.play(&"attack")
 
 
 func _resume_plant_idle() -> void:
