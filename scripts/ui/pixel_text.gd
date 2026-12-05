@@ -40,7 +40,8 @@ static func paint(canvas: CanvasItem, message: String, position: Vector2, scale:
 			continue
 		var region := _glyphs[glyph]
 		var destination := Rect2(cursor, region.size * scale)
-		canvas.draw_texture_rect_region(BLACK, Rect2(cursor + Vector2.ONE, destination.size), region)
+		canvas.draw_texture_rect_region(BLACK, Rect2(cursor + Vector2.ONE, destination.size),
+			region, Color(1.0, 1.0, 1.0, color.a))
 		canvas.draw_texture_rect_region(WHITE, destination, region, color)
 		cursor.x += (region.size.x + 1) * scale
 

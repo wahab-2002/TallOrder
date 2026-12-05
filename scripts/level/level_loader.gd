@@ -4,7 +4,7 @@ signal fruit_collected
 signal sound_requested(name: String, pitch: float)
 signal stage_finishing
 signal stage_cleared
-signal points_earned(points: int)
+signal points_earned(points: int, location: Vector2)
 signal popup_requested(text: String)
 signal growth_collected
 signal perk_collected(kind: String, message: String)
@@ -468,7 +468,7 @@ func _break_block(cell: Vector2i) -> void:
 	if _blocks.has(cell):
 		_blocks[cell].queue_free()
 		_blocks.erase(cell)
-		points_earned.emit(20)
+		points_earned.emit(20, Vector2.INF)
 		sound_requested.emit("block", 1.0)
 
 
@@ -518,7 +518,7 @@ func _on_marker(body: Node2D, symbol: String, sprite: AnimatedSprite2D, sensor: 
 	if symbol == "C":
 		pip.save_checkpoint(feet)
 		sound_requested.emit("checkpoint", 1.0)
-		points_earned.emit(500)
+		points_earned.emit(500, sprite.global_position)
 		sprite.play(&"out")
 		sprite.animation_finished.connect(sprite.play.bind(&"flag"), CONNECT_ONE_SHOT)
 	else:
@@ -564,7 +564,7 @@ func _on_fruit(body: Node2D, fruit: AnimatedSprite2D, sensor: Area2D, symbol: St
 	fruit_collected.emit()
 	if symbol in "acso":
 		sound_requested.emit("fruit", 1.0)
-	points_earned.emit(int(FRUIT_POINTS[symbol]))
+	points_earned.emit(int(FRUIT_POINTS[symbol]), fruit.global_position)
 	match symbol:
 		"b":
 			pip.shield_time = 8.0

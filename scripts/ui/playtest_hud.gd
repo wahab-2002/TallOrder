@@ -9,6 +9,9 @@ const KIWI := preload("res://assets/pixel_adventure_1/Items/Fruits/Kiwi.png")
 const BANANAS := preload("res://assets/pixel_adventure_1/Items/Fruits/Bananas.png")
 const MELON := preload("res://assets/pixel_adventure_1/Items/Fruits/Melon.png")
 const GOLD := Color8(255, 216, 60)
+const SCORE_RISE_TIME := 0.5
+const SCORE_FADE_TIME := 0.2
+const SCORE_STACK_TIME := 0.3
 
 var score: int
 var high_score: int
@@ -32,25 +35,36 @@ class ScorePopup:
 	var combo: int
 	var points: int
 	var elapsed: float
+	var stack_height: float
 
 var score_popups: Array[ScorePopup]
 var _world_to_canvas: Transform2D
 
 
-func show_defeat(location: Vector2, combo: int, points: int) -> void:
+func show_points(location: Vector2, points: int, combo: int) -> void:
 	var item := ScorePopup.new()
 	item.location = location
 	item.combo = combo
 	item.points = points
+	for previous: ScorePopup in score_popups:
+		if previous.elapsed <= SCORE_STACK_TIME and previous.location.distance_squared_to(location) <= 64.0:
+			var height := previous.stack_height + _score_rise(previous.elapsed)
+			item.stack_height = maxf(item.stack_height, height + location.y - previous.location.y + 8.0)
+			# The incoming score takes the space above the earlier score.
+			previous.combo = 0
 	score_popups.append(item)
 
 
-func update_combos(delta: float, world_to_canvas: Transform2D) -> void:
+func update_score_popups(delta: float, world_to_canvas: Transform2D) -> void:
 	_world_to_canvas = world_to_canvas
 	for item: ScorePopup in score_popups.duplicate():
 		item.elapsed += delta
-		if item.elapsed >= 0.6:
+		if item.elapsed >= SCORE_RISE_TIME + SCORE_FADE_TIME:
 			score_popups.erase(item)
+
+
+func _score_rise(elapsed: float) -> float:
+	return 12.0 * ease(minf(1.0, elapsed / SCORE_RISE_TIME), 0.5)
 
 
 func _ready() -> void:
@@ -86,14 +100,17 @@ func _draw() -> void:
 	if _prompt_position > 0.0:
 		_banner(_prompt_text, roundf(lerpf(270, 236, _prompt_position)))
 	for item: ScorePopup in score_popups:
-		var origin := _world_to_canvas * item.location - Vector2(0, item.elapsed * 20.0)
-		var opacity := 1.0 - item.elapsed / 0.6
-		var points := str(item.points)
-		var combo := "X%d!" % item.combo
-		PixelText.paint(self, points, origin - Vector2(PixelText.width(points) / 2.0, 24), 1,
-			Color(Color.WHITE, opacity))
-		PixelText.paint(self, combo, origin - Vector2(PixelText.width(combo) / 2.0, 12), 1,
-			Color(GOLD, opacity))
+		var rise := _score_rise(item.elapsed)
+		var origin := _world_to_canvas * item.location - Vector2(0, rise + item.stack_height)
+		var opacity := 1.0 - clampf((item.elapsed - SCORE_RISE_TIME) / SCORE_FADE_TIME, 0.0, 1.0)
+		var points := "+%d" % item.points
+		var tone := GOLD if item.points >= 500 else Color.WHITE
+		PixelText.paint(self, points, origin - Vector2(PixelText.width(points) / 2.0, 5), 1,
+			Color(tone, opacity))
+		if item.combo > 0:
+			var combo := "X%d!" % item.combo
+			PixelText.paint(self, combo, origin - Vector2(PixelText.width(combo) / 2.0, 16), 1,
+				Color(GOLD, opacity))
 	if not popup.is_empty():
 		_banner(popup, 191)
 

@@ -45,6 +45,8 @@ The editor and debug exports support these debug keys. Release exports disable t
 | F2 | Toggle collision outlines |
 | F3 | Show size, velocity, and the last jump's height and distance |
 
+Fruit, enemy defeats, boxes, and checkpoints show the points awarded at their location. Enemy popups include the combo multiplier, and awards during MEGA show the doubled value.
+
 ## Playtest logs
 
 Combat, perks, extra lives, life losses, and Game Over are included in the event log. Each attempt writes events to `user://playtest_logs/session_<date_time>.csv`. Clearing the stage adds a matching `_summary.csv` with time, deaths, and hits per beat. The timer excludes pauses and the Melon freeze.

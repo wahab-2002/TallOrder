@@ -209,10 +209,12 @@ func _score_value(points: int) -> int:
 	return points * (2 if _stage.pip.mega_time > 0.0 else 1)
 
 
-func _add_score(points: int) -> void:
+func _add_score(points: int, location: Vector2, combo := 0) -> void:
 	var earned := _score_value(points)
 	_stage_points += earned
 	_award_points(earned)
+	if location.is_finite():
+		_hud.show_points(location, earned, combo)
 
 
 func _award_points(points: int) -> void:
@@ -232,9 +234,7 @@ func _on_enemy_defeated(kind: String, method: String, points: int, location: Vec
 		_hit_stop = 0.06
 		get_tree().paused = true
 	_best_combo = maxi(_best_combo, _combo)
-	var earned := points * _combo
-	_add_score(earned)
-	_hud.show_defeat(location, _combo, _score_value(earned))
+	_add_score(points * _combo, location, _combo)
 	_record("%s x%d" % [kind, _combo], "stomp" if method == "stomp" else method)
 	if _combo == 8 and previous < 8:
 		_award_life("combo")
@@ -418,7 +418,7 @@ func _process(delta: float) -> void:
 					get_tree().paused = false
 			_audio.set_perk_pitch(_stage.pip.shield_time > 0.0, _stage.pip.mega_time > 0.0)
 			_update_view(delta)
-			_hud.update_combos(delta, _stage.get_global_transform_with_canvas())
+			_hud.update_score_popups(delta, _stage.get_global_transform_with_canvas())
 			_hud.update_prompt(delta)
 			_popup_time = maxf(0.0, _popup_time - delta)
 			if _popup_time == 0.0:

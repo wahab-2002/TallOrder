@@ -1,7 +1,7 @@
 extends Node2D
 
 signal sound_requested(name: String, pitch: float)
-signal points_earned(points: int)
+signal points_earned(points: int, location: Vector2)
 signal fruit_released(fruit: String, center: Vector2)
 signal popup_requested(text: String)
 
@@ -252,7 +252,7 @@ func break_box() -> void:
 	_used = true
 	_box.queue_free()
 	_art.play(&"break")
-	points_earned.emit(50)
+	points_earned.emit(50, to_global(_art.position))
 	sound_requested.emit("box", 1.0)
 	for index in _drops:
 		fruit_released.emit(_drop_kind, position + Vector2((index - (_drops - 1) * 0.5) * 18.0, -24.0))
