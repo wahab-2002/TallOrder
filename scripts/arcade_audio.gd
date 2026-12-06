@@ -8,6 +8,9 @@ const TITLE := RETRO + "Title Screen.ogg"
 const ENDING := RETRO + "Ending.ogg"
 const MUSIC := &"Music"
 const SFX := &"SFX"
+# The nonzero steps are evenly spaced within each range, with anchors at 1, 3, and 8.
+const VOLUME_DB := [-30.0, -22.0, -14.0, -12.0, -10.0, -8.0, -6.0, -4.0]
+const QUIET_CUE_GAIN_DB := {"land": 16.0, "shrink": 4.0, "hurt": 4.0, "cursor": 6.0, "tick": 4.0}
 const GENERAL := "General Sounds/"
 const JUMPS := "Movement/Jumping and Landing/sfx_movement_jump"
 const SOUNDS := {
@@ -76,8 +79,9 @@ func set_volumes(music: int, sound: int) -> void:
 
 func _volume(bus: StringName, value: int) -> void:
 	var index := AudioServer.get_bus_index(bus)
-	AudioServer.set_bus_mute(index, value == 0)
-	AudioServer.set_bus_volume_db(index, linear_to_db(maxf(0.001, value / 8.0)))
+	var step := clampi(value, 0, VOLUME_DB.size())
+	AudioServer.set_bus_mute(index, step == 0)
+	AudioServer.set_bus_volume_db(index, VOLUME_DB[maxi(0, step - 1)])
 
 
 func play_music(path: String) -> void:
@@ -103,7 +107,7 @@ func cue(name: String, pitch := 1.0) -> void:
 	_last_cue[name] = now
 	var player := AudioStreamPlayer.new()
 	player.bus = SFX
-	player.volume_db = -8.0
+	player.volume_db = float(QUIET_CUE_GAIN_DB.get(name, 0.0))
 	player.pitch_scale = pitch
 	player.stream = load("res://assets/sfx/" + str(SOUNDS[name]))
 	add_child(player)

@@ -2,7 +2,8 @@ extends RefCounted
 
 const SCORES := "user://highscores.json"
 const SETTINGS := "user://settings.cfg"
-const DEFAULT_SETTINGS := {"music": 6, "sound": 8, "fullscreen": false, "crt": false}
+const DEFAULT_SETTINGS := {"music": 3, "sound": 8, "fullscreen": false, "crt": false}
+const VOLUME_SETTINGS_VERSION := 1
 
 var scores: Array[Dictionary]
 var settings: Dictionary
@@ -16,6 +17,11 @@ func load_all() -> void:
 			var value: Variant = config.get_value("arcade", key, settings[key])
 			if typeof(value) == typeof(settings[key]):
 				settings[key] = clampi(value, 0, 8) if value is int else value
+		var volume_version: Variant = config.get_value("arcade", "volume_settings_version", 0)
+		if not volume_version is int or volume_version < VOLUME_SETTINGS_VERSION:
+			settings["music"] = DEFAULT_SETTINGS["music"]
+			settings["sound"] = DEFAULT_SETTINGS["sound"]
+			save_settings()
 	if not FileAccess.file_exists(SCORES):
 		return
 	var rows: Variant = JSON.parse_string(FileAccess.get_file_as_string(SCORES))
@@ -39,6 +45,7 @@ func save_settings() -> void:
 	var config := ConfigFile.new()
 	for key: String in settings:
 		config.set_value("arcade", key, settings[key])
+	config.set_value("arcade", "volume_settings_version", VOLUME_SETTINGS_VERSION)
 	if config.save(SETTINGS) != OK:
 		push_warning("Could not save arcade settings.")
 

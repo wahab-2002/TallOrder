@@ -10,6 +10,8 @@ The project uses the GL Compatibility renderer. Start at the title, select **Arc
 
 After 15 seconds of title-screen inactivity, the game shows the high score table. Press any key to return to the title.
 
+Music defaults to three bars and sound effects to eight. Both sliders mute at zero, with steps 1, 3, and 8 set to −30, −14, and −4 dB. Older volume settings reset to these defaults once.
+
 The release presets use matching Godot 4.7 templates. Builds live under `export/playtest6/`.
 
 | Platform | Launch |
