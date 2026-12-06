@@ -186,7 +186,7 @@ func check_player(previous_feet: Vector2, approach_y: float) -> void:
 				_return_in = 3.0
 				_art.play(&"hit")
 				sound_requested.emit("arrow", 1.0)
-				pip.launch(4.0)
+				pip.launch(4.0, true)
 		"X":
 			if _art.animation == &"fire" and player_box.intersects(_hitbox_at_position()):
 				pip.hurt("fire")

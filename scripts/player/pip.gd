@@ -56,6 +56,7 @@ var _no_room_count: int
 var _coyote: float
 var _buffer: float
 var _can_double: bool
+var _used_shrink_refresh: bool
 var _jump_cut_speed: float
 var _slamming: bool
 var slam_passed_floor: bool
@@ -148,6 +149,7 @@ func _restore_checkpoint() -> void:
 	_slamming = false
 	_tracking_jump = false
 	_can_double = false
+	_used_shrink_refresh = false
 	_coyote = 0.0
 	_buffer = 0.0
 	_kick_remaining = 0.0
@@ -194,6 +196,7 @@ func _physics_process(delta: float) -> void:
 	if grounded:
 		_coyote = 0.1
 		_can_double = true
+		_used_shrink_refresh = false
 		_last_wall = 0.0
 	else:
 		_coyote = maxf(_coyote - delta, 0.0)
@@ -324,11 +327,13 @@ func finish_slam() -> void:
 	slam_landed.emit(body_rect())
 
 
-func launch(tiles: float) -> void:
+func launch(tiles: float, refresh_shrink := false) -> void:
 	_start_jump(tiles * 16.0, _jump_gravity())
 	_jump_cut_speed = 0.0
 	_coyote = 0.0
 	_can_double = true
+	if refresh_shrink:
+		_used_shrink_refresh = false
 	_slamming = false
 	_kick_remaining = 0.0
 	_launched = true
@@ -366,6 +371,7 @@ func _update_jump(grounded: bool, wall: float, gravity: float) -> void:
 		elif size_index == 1 and not grounded and wall != 0.0 and wall != _last_wall:
 			_last_wall = wall
 			_wall_coyote = 0.0
+			_used_shrink_refresh = false
 			_kick_direction = wall
 			_kick_remaining = WALL_KICK_DISTANCE
 			_start_jump(HEIGHTS[size_index], gravity, &"Wall Jump")
@@ -456,8 +462,9 @@ func _switch_size(next_size: int, grounded: bool) -> void:
 	_apply_size(next_size)
 	size_changed.emit(size_index)
 	_switch_cooldown = 0.2
-	if not grounded and next_size == 0:
+	if not grounded and next_size == 0 and not _used_shrink_refresh:
 		_can_double = true
+		_used_shrink_refresh = true
 	_slamming = not grounded and next_size == 2
 	slam_passed_floor = false
 	_kick_remaining = 0.0
